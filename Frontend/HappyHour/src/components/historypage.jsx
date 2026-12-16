@@ -127,7 +127,17 @@ export default function HistoryPage({ sales }) {
             1
           )} Z`;
 
-    return { width, height, padX, padTop, padBottom, maxVal, points, linePath, areaPath };
+    return {
+      width,
+      height,
+      padX,
+      padTop,
+      padBottom,
+      maxVal,
+      points,
+      linePath,
+      areaPath,
+    };
   }, [chartSeries]);
 
   const getActiveFilterLabel = () => {
@@ -135,6 +145,57 @@ export default function HistoryPage({ sales }) {
     if (filterMode === 'month') return `Month: ${selectedMonth}`;
     if (filterMode === 'dateRange') return `${fromDate} to ${toDate}`;
     return 'All Time Records';
+  };
+
+  // Excel (.csv) Download Handler
+  const handleExportExcel = () => {
+    if (!filteredSales || filteredSales.length === 0) {
+      alert('Download panna sales records edhuvum illai!');
+      return;
+    }
+
+    const headers = [
+      'Bill #',
+      'Date',
+      'Time',
+      'Customer',
+      'Phone',
+      'Type',
+      'Payment',
+      'Items',
+      'Total (INR)',
+    ];
+
+    const rows = filteredSales.map((s) => {
+      const itemsSummary = Array.isArray(s.items)
+        ? s.items.map((i) => `${i.name} x ${i.qty}`).join(', ')
+        : '';
+
+      return [
+        `#${s.id}`,
+        `"${s.date || ''}"`,
+        `"${s.time || ''}"`,
+        `"${(s.customer || 'Walk-in Customer').replace(/"/g, '""')}"`,
+        `"${s.customerPhone || '-'}"`,
+        `"${s.orderType || ''}"`,
+        `"${s.payment || ''}"`,
+        `"${itemsSummary.replace(/"/g, '""')}"`,
+        s.total ? s.total.toFixed(2) : '0.00',
+      ].join(',');
+    });
+
+    const csvString = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const safeLabel = getActiveFilterLabel().replace(/[^a-zA-Z0-9_-]/g, '_');
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Happy_Hour_Sales_${safeLabel}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -147,7 +208,9 @@ export default function HistoryPage({ sales }) {
           </div>
           <div>
             <span className="small-label">TODAY'S REVENUE ({todayISO})</span>
-            <p className="highlight-amount emerald">₹{todayRevenue.toFixed(2)}</p>
+            <p className="highlight-amount emerald">
+              ₹{todayRevenue.toFixed(2)}
+            </p>
           </div>
         </div>
 
@@ -157,7 +220,9 @@ export default function HistoryPage({ sales }) {
           </div>
           <div>
             <span className="small-label">OVERALL TOTAL REVENUE</span>
-            <p className="highlight-amount indigo">₹{allTimeRevenue.toFixed(2)}</p>
+            <p className="highlight-amount indigo">
+              ₹{allTimeRevenue.toFixed(2)}
+            </p>
           </div>
         </div>
       </section>
@@ -180,28 +245,36 @@ export default function HistoryPage({ sales }) {
             <button
               type="button"
               onClick={() => setFilterMode('today')}
-              className={`filter-pill-btn ${filterMode === 'today' ? 'active' : ''}`}
+              className={`filter-pill-btn ${
+                filterMode === 'today' ? 'active' : ''
+              }`}
             >
               Today
             </button>
             <button
               type="button"
               onClick={() => setFilterMode('month')}
-              className={`filter-pill-btn ${filterMode === 'month' ? 'active' : ''}`}
+              className={`filter-pill-btn ${
+                filterMode === 'month' ? 'active' : ''
+              }`}
             >
               By Month
             </button>
             <button
               type="button"
               onClick={() => setFilterMode('dateRange')}
-              className={`filter-pill-btn ${filterMode === 'dateRange' ? 'active' : ''}`}
+              className={`filter-pill-btn ${
+                filterMode === 'dateRange' ? 'active' : ''
+              }`}
             >
               Date Range
             </button>
             <button
               type="button"
               onClick={() => setFilterMode('all')}
-              className={`filter-pill-btn ${filterMode === 'all' ? 'active' : ''}`}
+              className={`filter-pill-btn ${
+                filterMode === 'all' ? 'active' : ''
+              }`}
             >
               <RotateCcw size={13} />
               All History
@@ -255,7 +328,9 @@ export default function HistoryPage({ sales }) {
             <BarChart3 size={20} className="emerald-icon" />
             <div>
               <h3 className="card-heading">Sales Growth Trend</h3>
-              <p className="muted-text">Daily revenue movement ({getActiveFilterLabel()})</p>
+              <p className="muted-text">
+                Daily revenue movement ({getActiveFilterLabel()})
+              </p>
             </div>
           </div>
           <span className="chart-live-badge">
@@ -405,14 +480,11 @@ export default function HistoryPage({ sales }) {
         <div className="card excel-card">
           <div>
             <p className="small-label">EXPORT REPORT</p>
-            <p className="bold-text">Excel (.xlsx)</p>
+            <p className="bold-text">Excel (.csv)</p>
           </div>
           <button
-            onClick={() =>
-              alert(
-                `Exporting ${filteredSales.length} filtered bills (${getActiveFilterLabel()}) to Excel!`
-              )
-            }
+            type="button"
+            onClick={handleExportExcel}
             className="btn-emerald"
           >
             <Download size={16} />
@@ -465,7 +537,9 @@ export default function HistoryPage({ sales }) {
                       <td>
                         <span
                           className={`pill-badge ${
-                            s.orderType === 'Take Home' ? 'pill-amber' : 'pill-indigo'
+                            s.orderType === 'Take Home'
+                              ? 'pill-amber'
+                              : 'pill-indigo'
                           }`}
                         >
                           {s.orderType}
@@ -513,7 +587,9 @@ export default function HistoryPage({ sales }) {
                   <div className="mobile-sale-badges">
                     <span
                       className={`pill-badge ${
-                        s.orderType === 'Take Home' ? 'pill-amber' : 'pill-indigo'
+                        s.orderType === 'Take Home'
+                          ? 'pill-amber'
+                          : 'pill-indigo'
                       }`}
                     >
                       {s.orderType}
