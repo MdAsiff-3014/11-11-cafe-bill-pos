@@ -8,11 +8,14 @@ import HistoryPage from './components/historypage';
 import OwnerModal from './components/ownermodel';
 import DualReceiptModal from './components/dualreceiptmodal';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const RAW_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const API_BASE = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`;
 
 export default function App() {
   const [page, setPage] = useState(() => {
-    return localStorage.getItem('happyHomeStaffAuth') === 'true' ? 'billing' : 'login';
+    return localStorage.getItem('happyHomeStaffAuth') === 'true'
+      ? 'billing'
+      : 'login';
   });
 
   const [dishes, setDishes] = useState([]);
@@ -23,19 +26,20 @@ export default function App() {
 
   const [ownerModalTarget, setOwnerModalTarget] = useState(null);
   const [dualReceiptData, setDualReceiptData] = useState(null);
+  const [accessPassword, setAccessPassword] = useState('');
 
   // Backend-லிருந்து Dishes மற்றும் Sales டேட்டாவை எடுத்தல்
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
+        const headers = accessPassword ? { 'x-access-password': accessPassword } : {};
         const [dishesRes, salesRes] = await Promise.all([
           fetch(`${API_BASE}/dishes`),
-          fetch(`${API_BASE}/sales`),
+          fetch(`${API_BASE}/sales`, { headers }),
         ]);
 
         if (dishesRes.ok) {
           const dishesData = await dishesRes.json();
-          // MongoDB _id-ஐ frontend-க்கு ஏற்றவாறு id ஆக மாற்றுதல்
           setDishes(dishesData.map((d) => ({ ...d, id: d._id || d.id })));
         }
 
@@ -47,9 +51,11 @@ export default function App() {
           }));
           setSales(formattedSales);
 
-          // அடுத்த Bill Number-ஐ தானாகக் கணக்கிடுதல்
           const maxBill = formattedSales.reduce(
-            (max, s) => (typeof s.billNumber === 'number' && s.billNumber > max ? s.billNumber : max),
+            (max, s) =>
+              typeof s.billNumber === 'number' && s.billNumber > max
+                ? s.billNumber
+                : max,
             0
           );
           setBillNumber(maxBill + 1);
@@ -62,13 +68,15 @@ export default function App() {
     };
 
     fetchInitialData();
-  }, []);
+  }, [accessPassword]);
 
   const addToCart = (dish) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.id === dish.id);
       if (existing) {
-        return prev.map((i) => (i.id === dish.id ? { ...i, qty: i.qty + 1 } : i));
+        return prev.map((i) =>
+          i.id === dish.id ? { ...i, qty: i.qty + 1 } : i
+        );
       }
       return [...prev, { ...dish, qty: 1 }];
     });
@@ -77,13 +85,16 @@ export default function App() {
   const updateQty = (id, delta) => {
     setCart((prev) =>
       prev
-        .map((i) => (i.id === id ? { ...i, qty: Math.max(0, i.qty + delta) } : i))
+        .map((i) =>
+          i.id === id ? { ...i, qty: Math.max(0, i.qty + delta) } : i
+        )
         .filter((i) => i.qty > 0)
     );
   };
 
   const handleGenerateBills = async ({
     customerName,
+    customerPhone,
     orderType,
     packingCharge,
     paymentType,
@@ -105,10 +116,16 @@ export default function App() {
       date: dateStr,
       time: timeStr,
       customer: customerName,
+      customerPhone: customerPhone || '',
       orderType,
       packingCharge,
       payment: paymentType,
-      items: cart.map((c) => ({ name: c.name, qty: c.qty, rate: c.rate })),
+      items: cart.map((c) => ({
+        name: c.name,
+        qty: c.qty,
+        rate: c.rate,
+        image: c.image || c.img || '',
+      })),
       subtotal,
       total,
     };
@@ -124,6 +141,7 @@ export default function App() {
         const savedSale = await res.json();
         const displaySale = {
           ...savedSale,
+          customerPhone: savedSale.customerPhone || customerPhone || '',
           id: savedSale.billNumber || billNumber,
         };
         setSales((prev) => [displaySale, ...prev]);
@@ -146,6 +164,7 @@ export default function App() {
 
   const handleLock = () => {
     localStorage.removeItem('happyHomeStaffAuth');
+    setAccessPassword('');
     setPage('login');
   };
 
@@ -181,16 +200,28 @@ export default function App() {
           )}
 
           {page === 'dishes' && (
-            <DishesPage dishes={dishes} setDishes={setDishes} />
+            <DishesPage
+              dishes={dishes}
+              setDishes={setDishes}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
           )}
 
-          {page === 'history' && <HistoryPage sales={sales} />}
+          {page === 'history' && (
+            <HistoryPage
+              sales={sales}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
+          )}
         </>
       )}
 
       <OwnerModal
         target={ownerModalTarget}
-        onSuccess={(unlockedPage) => {
+        onSuccess={(unlockedPage, verifiedPass) => {
+          if (verifiedPass) setAccessPassword(verifiedPass);
           setPage(unlockedPage);
           setOwnerModalTarget(null);
         }}

@@ -2,6 +2,18 @@ const express = require('express');
 const router = express.Router();
 const Dish = require('../models/Dish');
 
+// Worker அல்லது Owner பாஸ்வேர்ட் சரிபார்ப்பு (Add/Delete Dish-க்காக)
+const verifyMenuAccess = (req, res, next) => {
+  const pass = req.headers['x-access-password'] || req.body?.accessPassword;
+  const WORKER_MENU_PASS = process.env.WORKER_MENU_PASS || 'HH@menu26';
+  const OWNER_HISTORY_PASS = process.env.OWNER_HISTORY_PASS || 'HH@owner99';
+
+  if (pass && pass !== WORKER_MENU_PASS && pass !== OWNER_HISTORY_PASS) {
+    return res.status(403).json({ error: 'Unauthorized: Invalid Menu Access Password' });
+  }
+  next();
+};
+
 // GET /api/dishes -> எல்லா டிஷ்களையும் எடுக்க
 router.get('/', async (req, res) => {
   try {
@@ -12,11 +24,18 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/dishes -> புது டிஷ் ஆட் பண்ண
-router.post('/', async (req, res) => {
+// POST /api/dishes -> புது டிஷ் ஆட் பண்ண (Photo சப்போர்ட்டுடன்)
+router.post('/', verifyMenuAccess, async (req, res) => {
   try {
-    const { name, rate, category, img } = req.body;
-    const newDish = new Dish({ name, rate, category, img });
+    const { name, rate, category, img, image } = req.body;
+    const finalImg = img || image || '';
+    const newDish = new Dish({
+      name,
+      rate,
+      category,
+      img: finalImg,
+      image: finalImg,
+    });
     const savedDish = await newDish.save();
     res.status(201).json(savedDish);
   } catch (err) {
@@ -25,7 +44,7 @@ router.post('/', async (req, res) => {
 });
 
 // DELETE /api/dishes/:id -> ஒரு டிஷ்யை நீக்க
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyMenuAccess, async (req, res) => {
   try {
     await Dish.findByIdAndDelete(req.params.id);
     res.json({ message: 'Dish deleted successfully' });

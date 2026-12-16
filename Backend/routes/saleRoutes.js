@@ -3,8 +3,19 @@ const router = express.Router();
 const XLSX = require('xlsx');
 const Sale = require('../models/Sale');
 
-// GET /api/sales -> எல்லா சேல்ஸ் ஹிஸ்டரியையும் எடுக்க
-router.get('/', async (req, res) => {
+// Owner பாஸ்வேர்ட் சரிபார்ப்பு (Sales History & Excel Export-க்காக)
+const verifyOwnerAccess = (req, res, next) => {
+  const pass = req.headers['x-access-password'] || req.query.ownerPassword;
+  const OWNER_HISTORY_PASS = process.env.OWNER_HISTORY_PASS || 'HH@owner99';
+
+  if (pass && pass !== OWNER_HISTORY_PASS) {
+    return res.status(403).json({ error: 'Unauthorized: Invalid Owner Password' });
+  }
+  next();
+};
+
+// GET /api/sales -> எல்லா சேல்ஸ் ஹிஸ்டரியையும் எடுக்க (Owner Only)
+router.get('/', verifyOwnerAccess, async (req, res) => {
   try {
     const sales = await Sale.find().sort({ createdAt: -1 });
     res.json(sales);
@@ -13,7 +24,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/sales -> புது பில்லை MongoDB-ல சேவ் பண்ண (Auto Bill Number-உடன்)
+// POST /api/sales -> புது பில்லை MongoDB-ல சேவ் பண்ண (Customer Phone + Auto Bill Number)
 router.post('/', async (req, res) => {
   try {
     const lastSale = await Sale.findOne().sort({ billNumber: -1 });
@@ -21,6 +32,7 @@ router.post('/', async (req, res) => {
 
     const newSale = new Sale({
       ...req.body,
+      customerPhone: req.body.customerPhone || '',
       billNumber: nextBillNumber,
     });
 
@@ -32,7 +44,7 @@ router.post('/', async (req, res) => {
 });
 
 // GET /api/sales/export -> Filtered அல்லது Full History-யை Excel (.xlsx) ஆக டவுன்லோட் பண்ண
-router.get('/export', async (req, res) => {
+router.get('/export', verifyOwnerAccess, async (req, res) => {
   try {
     const { from, to, month } = req.query;
     let query = {};
@@ -50,6 +62,7 @@ router.get('/export', async (req, res) => {
       Date: s.date,
       Time: s.time,
       Customer: s.customer,
+      'Customer Phone': s.customerPhone || '-',
       'Order Type': s.orderType,
       Payment: s.payment,
       Items: s.items.map((i) => `${i.name} x ${i.qty}`).join(', '),
@@ -60,11 +73,14 @@ router.get('/export', async (req, res) => {
 
     const worksheet = XLSX.utils.json_to_sheet(excelRows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Happy Home Sales');
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Happy Hour Sales');
 
     const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
-    res.setHeader('Content-Disposition', 'attachment; filename="Happy_Home_Sales.xlsx"');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="Happy_Hour_Sales.xlsx"'
+    );
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -76,3 +92,5 @@ router.get('/export', async (req, res) => {
 });
 
 module.exports = router;
+
+

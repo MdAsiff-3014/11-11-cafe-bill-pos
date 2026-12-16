@@ -22,6 +22,10 @@ const saleSchema = new mongoose.Schema(
       type: String,
       default: 'Walk-in Customer',
     },
+    customerPhone: {
+      type: String,
+      default: '',
+    },
     orderType: {
       type: String,
       enum: ['Dining', 'Take Home'],
@@ -41,6 +45,10 @@ const saleSchema = new mongoose.Schema(
         name: String,
         qty: Number,
         rate: Number,
+        image: {
+          type: String,
+          default: '',
+        },
       },
     ],
     subtotal: {

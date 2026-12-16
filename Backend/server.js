@@ -11,9 +11,10 @@ const saleRoutes = require('./routes/saleRoutes');
 
 const app = express();
 
-// Middlewares
+// Middlewares (10MB limit added for Base64 Dish Photos)
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // MongoDB Connection
 mongoose
@@ -28,10 +29,10 @@ app.use('/api/sales', saleRoutes);
 
 // Health Check Route
 app.get('/', (req, res) => {
-  res.send('Happy Home POS Backend API is running!');
+  res.send('Happy Hour POS Backend API is running!');
 });
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Happy Home Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Happy Hour Server running on http://localhost:${PORT}`);
 });

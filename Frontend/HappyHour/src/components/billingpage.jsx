@@ -13,6 +13,7 @@ export default function BillingPage({
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [orderType, setOrderType] = useState('Dining'); // Dining | Take Home
   const [paymentType, setPaymentType] = useState('Cash');
 
@@ -31,6 +32,7 @@ export default function BillingPage({
     if (cart.length === 0) return;
     onGenerateBills({
       customerName: customerName.trim() || 'Walk-in Customer',
+      customerPhone: customerPhone.trim(),
       orderType,
       packingCharge,
       paymentType,
@@ -38,6 +40,7 @@ export default function BillingPage({
       total: grandTotal,
     });
     setCustomerName('');
+    setCustomerPhone('');
     setOrderType('Dining');
   };
 
@@ -73,6 +76,7 @@ export default function BillingPage({
         <div className="dishes-grid">
           {filteredDishes.map((dish) => {
             const inCart = cart.find((c) => c.id === dish.id);
+            const dishImage = dish.image || dish.img;
             return (
               <button
                 key={dish.id}
@@ -81,10 +85,12 @@ export default function BillingPage({
               >
                 {inCart && <span className="cart-badge">{inCart.qty}</span>}
 
-                {dish.img ? (
-                  <img src={dish.img} alt={dish.name} className="dish-img" />
+                {dishImage ? (
+                  <img src={dishImage} alt={dish.name} className="dish-img" />
                 ) : (
-                  <div className="dish-placeholder">{dish.name.charAt(0).toUpperCase()}</div>
+                  <div className="dish-placeholder">
+                    {dish.name.charAt(0).toUpperCase()}
+                  </div>
                 )}
 
                 <div>
@@ -110,17 +116,29 @@ export default function BillingPage({
             </span>
           </div>
 
-          <input
-            type="text"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Customer Name (Optional)"
-            className="input-field"
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <input
+              type="text"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Customer Name (Optional)"
+              className="input-field"
+            />
+            <input
+              type="tel"
+              maxLength={15}
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              placeholder="Customer Phone Number (Optional)"
+              className="input-field"
+            />
+          </div>
 
           <div className="cart-list">
             {cart.length === 0 ? (
-              <div className="empty-cart">Tap any dish on the left to add to bill</div>
+              <div className="empty-cart">
+                Tap any dish on the left to add to bill
+              </div>
             ) : (
               cart.map((item) => (
                 <div key={item.id} className="cart-item">
@@ -130,11 +148,17 @@ export default function BillingPage({
                   </div>
 
                   <div className="qty-controls">
-                    <button onClick={() => updateQty(item.id, -1)} className="qty-btn">
+                    <button
+                      onClick={() => updateQty(item.id, -1)}
+                      className="qty-btn"
+                    >
                       <Minus size={14} />
                     </button>
                     <span className="qty-value">{item.qty}</span>
-                    <button onClick={() => updateQty(item.id, 1)} className="qty-btn plus">
+                    <button
+                      onClick={() => updateQty(item.id, 1)}
+                      className="qty-btn plus"
+                    >
                       <Plus size={14} />
                     </button>
                   </div>
@@ -152,7 +176,9 @@ export default function BillingPage({
               <button
                 type="button"
                 onClick={() => setOrderType('Dining')}
-                className={`toggle-btn ${orderType === 'Dining' ? 'active-indigo' : ''}`}
+                className={`toggle-btn ${
+                  orderType === 'Dining' ? 'active-indigo' : ''
+                }`}
               >
                 <Utensils size={16} />
                 Dining (₹0)
@@ -160,7 +186,9 @@ export default function BillingPage({
               <button
                 type="button"
                 onClick={() => setOrderType('Take Home')}
-                className={`toggle-btn ${orderType === 'Take Home' ? 'active-amber' : ''}`}
+                className={`toggle-btn ${
+                  orderType === 'Take Home' ? 'active-amber' : ''
+                }`}
               >
                 <Package size={16} />
                 Take Home (+₹15)
@@ -199,7 +227,9 @@ export default function BillingPage({
             )}
             <div className="grand-total-row">
               <span>Grand Total</span>
-              <span className="grand-total-amount">₹{grandTotal.toFixed(2)}</span>
+              <span className="grand-total-amount">
+                ₹{grandTotal.toFixed(2)}
+              </span>
             </div>
           </div>
 
@@ -222,5 +252,3 @@ export default function BillingPage({
     </main>
   );
 }
-
-

@@ -1,5 +1,15 @@
 import React, { useState, useMemo } from 'react';
-import { Download, Calendar, Filter, RotateCcw, TrendingUp, Receipt, Package } from 'lucide-react';
+import {
+  Download,
+  Calendar,
+  Filter,
+  RotateCcw,
+  TrendingUp,
+  Receipt,
+  Package,
+  IndianRupee,
+  BarChart3,
+} from 'lucide-react';
 
 export default function HistoryPage({ sales }) {
   // Filter states: 'today' | 'month' | 'dateRange' | 'all'
@@ -26,6 +36,17 @@ export default function HistoryPage({ sales }) {
     return dateStr;
   };
 
+  // இன்றைய மொத்த வருமானம் (Today's Revenue) & ஒட்டுமொத்த வருமானம் (All-Time Total Revenue)
+  const todayRevenue = useMemo(() => {
+    return sales
+      .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
+      .reduce((sum, s) => sum + s.total, 0);
+  }, [sales, todayISO]);
+
+  const allTimeRevenue = useMemo(() => {
+    return sales.reduce((sum, s) => sum + s.total, 0);
+  }, [sales]);
+
   // Filtered sales list based on selected filter mode
   const filteredSales = useMemo(() => {
     return sales.filter((s) => {
@@ -46,9 +67,68 @@ export default function HistoryPage({ sales }) {
   }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate]);
 
   // Dynamic KPIs based on filteredSales
-  const totalRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
+  const filteredRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
   const totalBills = filteredSales.length;
-  const takeHomeCount = filteredSales.filter((s) => s.orderType === 'Take Home').length;
+  const takeHomeCount = filteredSales.filter(
+    (s) => s.orderType === 'Take Home'
+  ).length;
+
+  // Trading-style Chart Data (தேதி வாரியாக சேல்ஸ் கணக்கீடு)
+  const chartSeries = useMemo(() => {
+    const grouped = {};
+    filteredSales.forEach((s) => {
+      const iso = normalizeDate(s.isoDate || s.date);
+      if (!iso) return;
+      grouped[iso] = (grouped[iso] || 0) + s.total;
+    });
+
+    const sortedDates = Object.keys(grouped).sort();
+    return sortedDates.map((d) => ({
+      date: d,
+      shortDate: d.slice(5), // MM-DD
+      amount: grouped[d],
+    }));
+  }, [filteredSales]);
+
+  // SVG Trading Chart Coordinates
+  const chartGeometry = useMemo(() => {
+    if (chartSeries.length === 0) return null;
+    const width = 760;
+    const height = 220;
+    const padX = 42;
+    const padTop = 24;
+    const padBottom = 34;
+
+    const maxVal = Math.max(...chartSeries.map((c) => c.amount), 100);
+    const minVal = 0;
+    const plotW = width - padX * 2;
+    const plotH = height - padTop - padBottom;
+
+    const points = chartSeries.map((item, idx) => {
+      const x =
+        chartSeries.length === 1
+          ? width / 2
+          : padX + (idx / (chartSeries.length - 1)) * plotW;
+      const y =
+        padTop + plotH - ((item.amount - minVal) / (maxVal - minVal)) * plotH;
+      return { ...item, x, y };
+    });
+
+    const linePath = points
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .join(' ');
+
+    const areaPath =
+      points.length === 1
+        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${points[0].y} L ${points[0].x + 30} ${points[0].y} L ${points[0].x + 30} ${padTop + plotH} Z`
+        : `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(
+            padTop + plotH
+          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(
+            1
+          )} Z`;
+
+    return { width, height, padX, padTop, padBottom, maxVal, points, linePath, areaPath };
+  }, [chartSeries]);
 
   const getActiveFilterLabel = () => {
     if (filterMode === 'today') return `Today (${todayISO})`;
@@ -59,6 +139,29 @@ export default function HistoryPage({ sales }) {
 
   return (
     <main className="main-container medium-container">
+      {/* OWNER LIVE REVENUE OVERVIEW (TODAY VS TOTAL) */}
+      <section className="owner-highlight-grid">
+        <div className="card highlight-card emerald-highlight">
+          <div className="highlight-icon emerald-bg">
+            <IndianRupee size={22} />
+          </div>
+          <div>
+            <span className="small-label">TODAY'S REVENUE ({todayISO})</span>
+            <p className="highlight-amount emerald">₹{todayRevenue.toFixed(2)}</p>
+          </div>
+        </div>
+
+        <div className="card highlight-card indigo-highlight">
+          <div className="highlight-icon indigo-bg">
+            <TrendingUp size={22} />
+          </div>
+          <div>
+            <span className="small-label">OVERALL TOTAL REVENUE</span>
+            <p className="highlight-amount indigo">₹{allTimeRevenue.toFixed(2)}</p>
+          </div>
+        </div>
+      </section>
+
       {/* FILTER CONTROL BAR */}
       <section className="card filter-panel">
         <div className="filter-top-row">
@@ -66,7 +169,9 @@ export default function HistoryPage({ sales }) {
             <Filter size={18} className="indigo-icon" />
             <div>
               <h2 className="card-heading">Sales Analytics & History</h2>
-              <p className="muted-text">Showing: <strong>{getActiveFilterLabel()}</strong></p>
+              <p className="muted-text">
+                Showing: <strong>{getActiveFilterLabel()}</strong>
+              </p>
             </div>
           </div>
 
@@ -143,6 +248,128 @@ export default function HistoryPage({ sales }) {
         )}
       </section>
 
+      {/* TRADING-STYLE SALES TREND CHART */}
+      <section className="card trading-chart-card">
+        <div className="chart-header-row">
+          <div className="chart-title-wrap">
+            <BarChart3 size={20} className="emerald-icon" />
+            <div>
+              <h3 className="card-heading">Sales Growth Trend</h3>
+              <p className="muted-text">Daily revenue movement ({getActiveFilterLabel()})</p>
+            </div>
+          </div>
+          <span className="chart-live-badge">
+            Peak: ₹
+            {chartSeries.length > 0
+              ? Math.max(...chartSeries.map((c) => c.amount)).toFixed(0)
+              : 0}
+          </span>
+        </div>
+
+        {!chartGeometry ? (
+          <div className="empty-chart-box">
+            No sales data to plot for {getActiveFilterLabel()}
+          </div>
+        ) : (
+          <div className="trading-svg-wrapper">
+            <svg
+              viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
+              className="trading-svg"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="tradingAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Grid Lines */}
+              {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
+                const yPos =
+                  chartGeometry.padTop +
+                  (chartGeometry.height -
+                    chartGeometry.padTop -
+                    chartGeometry.padBottom) *
+                    ratio;
+                const labelVal = Math.round(chartGeometry.maxVal * (1 - ratio));
+                return (
+                  <g key={idx}>
+                    <line
+                      x1={chartGeometry.padX}
+                      y1={yPos}
+                      x2={chartGeometry.width - chartGeometry.padX}
+                      y2={yPos}
+                      stroke="#e2e8f0"
+                      strokeDasharray="4 4"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={chartGeometry.padX - 6}
+                      y={yPos + 4}
+                      textAnchor="end"
+                      fontSize="10"
+                      fill="#64748b"
+                    >
+                      ₹{labelVal}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Shaded Area Under Curve */}
+              <path d={chartGeometry.areaPath} fill="url(#tradingAreaGrad)" />
+
+              {/* Main Green Trading Line */}
+              <path
+                d={chartGeometry.linePath}
+                fill="none"
+                stroke="#059669"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Data Points & Labels */}
+              {chartGeometry.points.map((pt, i) => (
+                <g key={pt.date}>
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r="5"
+                    fill="#ffffff"
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                  />
+                  <text
+                    x={pt.x}
+                    y={pt.y - 10}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="600"
+                    fill="#065f46"
+                  >
+                    ₹{Math.round(pt.amount)}
+                  </text>
+                  {(chartGeometry.points.length <= 10 ||
+                    i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                    <text
+                      x={pt.x}
+                      y={chartGeometry.height - 10}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fill="#475569"
+                    >
+                      {pt.shortDate}
+                    </text>
+                  )}
+                </g>
+              ))}
+            </svg>
+          </div>
+        )}
+      </section>
+
       {/* KPI SUMMARY CARDS */}
       <section className="kpi-grid">
         <div className="card kpi-card">
@@ -151,7 +378,7 @@ export default function HistoryPage({ sales }) {
           </div>
           <div>
             <p className="small-label">FILTERED REVENUE</p>
-            <p className="kpi-value indigo">₹{totalRevenue.toFixed(2)}</p>
+            <p className="kpi-value indigo">₹{filteredRevenue.toFixed(2)}</p>
           </div>
         </div>
 
@@ -182,7 +409,9 @@ export default function HistoryPage({ sales }) {
           </div>
           <button
             onClick={() =>
-              alert(`Exporting ${filteredSales.length} filtered bills (${getActiveFilterLabel()}) to Excel!`)
+              alert(
+                `Exporting ${filteredSales.length} filtered bills (${getActiveFilterLabel()}) to Excel!`
+              )
             }
             className="btn-emerald"
           >
@@ -203,7 +432,9 @@ export default function HistoryPage({ sales }) {
           <div className="empty-history-state">
             <Calendar size={36} className="muted-icon" />
             <p className="bold-text">No sales found for this selection</p>
-            <p className="muted-text">Try choosing another date, month, or click "All History".</p>
+            <p className="muted-text">
+              Try choosing another date, month, or click "All History".
+            </p>
           </div>
         ) : (
           <>
@@ -215,6 +446,7 @@ export default function HistoryPage({ sales }) {
                     <th>Bill #</th>
                     <th>Date & Time</th>
                     <th>Customer</th>
+                    <th>Phone</th>
                     <th>Type</th>
                     <th>Payment</th>
                     <th>Items</th>
@@ -229,6 +461,7 @@ export default function HistoryPage({ sales }) {
                         {s.date} · {s.time}
                       </td>
                       <td className="bold-text">{s.customer}</td>
+                      <td className="muted-text">{s.customerPhone || '—'}</td>
                       <td>
                         <span
                           className={`pill-badge ${
@@ -242,25 +475,37 @@ export default function HistoryPage({ sales }) {
                       <td className="items-summary-cell">
                         {s.items.map((i) => `${i.name} × ${i.qty}`).join(', ')}
                       </td>
-                      <td className="text-right bold-text">₹{s.total.toFixed(2)}</td>
+                      <td className="text-right bold-text">
+                        ₹{s.total.toFixed(2)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Mobile Card View (No Horizontal Scrolling Needed!) */}
+            {/* Mobile Card View */}
             <div className="mobile-sales-cards">
               {filteredSales.map((s) => (
                 <div key={s.id} className="mobile-sale-item">
                   <div className="mobile-sale-top">
                     <span className="bill-id-cell">Bill #{s.id}</span>
-                    <span className="mobile-sale-total">₹{s.total.toFixed(2)}</span>
+                    <span className="mobile-sale-total">
+                      ₹{s.total.toFixed(2)}
+                    </span>
                   </div>
                   <div className="mobile-sale-meta">
                     <span>{s.customer}</span>
+                    {s.customerPhone && (
+                      <>
+                        <span>•</span>
+                        <span>{s.customerPhone}</span>
+                      </>
+                    )}
                     <span>•</span>
-                    <span>{s.date} ({s.time})</span>
+                    <span>
+                      {s.date} ({s.time})
+                    </span>
                   </div>
                   <p className="mobile-sale-items">
                     {s.items.map((i) => `${i.name} × ${i.qty}`).join(', ')}
@@ -284,5 +529,3 @@ export default function HistoryPage({ sales }) {
     </main>
   );
 }
-
-

@@ -19,7 +19,10 @@ export default function DualReceiptModal({ receipt, onClose }) {
 
         <div className="dual-bills-grid">
           {/* BILL 1: COUNTER / KITCHEN TOKEN (NO PRICES) */}
-          <div className="receipt-paper dashed-border">
+          <div
+            className="receipt-paper dashed-border receipt-page-break"
+            style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
+          >
             <div className="receipt-top-center dashed-bottom">
               <span className="token-tag">COUNTER / KITCHEN TOKEN</span>
               <h4>BILL #{receipt.id}</h4>
@@ -60,6 +63,11 @@ export default function DualReceiptModal({ receipt, onClose }) {
                 <span>Customer: {receipt.customer}</span>
                 <span>{receipt.time}</span>
               </div>
+              {receipt.customerPhone && (
+                <div className="receipt-meta-row">
+                  <span>Phone: {receipt.customerPhone}</span>
+                </div>
+              )}
               <div className="receipt-mode-label">
                 Mode: {receipt.orderType} ({receipt.payment})
               </div>
@@ -75,7 +83,9 @@ export default function DualReceiptModal({ receipt, onClose }) {
                   <span>
                     {item.name} × {item.qty}
                   </span>
-                  <span className="bold-text">₹{(item.rate * item.qty).toFixed(2)}</span>
+                  <span className="bold-text">
+                    ₹{(item.rate * item.qty).toFixed(2)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -114,5 +124,3 @@ export default function DualReceiptModal({ receipt, onClose }) {
     </div>
   );
 }
-
-
