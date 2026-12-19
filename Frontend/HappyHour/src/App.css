@@ -2457,4 +2457,616 @@ body,
   }
 }
 
+/* ================= TOP NAVBAR (TABLET, LAPTOP & DESKTOP COLLISION FIXED) ================= */
+.top-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
 
+.navbar-container {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 10px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+@media (min-width: 768px) {
+  .navbar-container {
+    padding: 0 12px;
+    height: 66px;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .navbar-container {
+    padding: 0 24px;
+    height: 70px;
+    gap: 14px;
+  }
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) {
+  .brand-box {
+    gap: 10px;
+  }
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+  transition: transform 0.2s ease;
+}
+
+@media (min-width: 1200px) {
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+}
+
+.brand-box:hover .brand-icon {
+  transform: scale(1.05);
+}
+
+.brand-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .brand-title {
+    font-size: 19px;
+  }
+}
+
+.brand-subtitle {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #4f46e5;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .brand-subtitle {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+}
+
+.desktop-nav {
+  display: none;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 11px;
+  gap: 2px;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1200px) {
+  .desktop-nav {
+    padding: 5px;
+    border-radius: 13px;
+    gap: 5px;
+  }
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 7px;
+  border: none;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  transition: all 0.2s ease;
+}
+
+/* Tablet & Small Laptop (768px - 1099px): Hide extra icons so 4 buttons fit cleanly without touching title */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .nav-btn svg:first-child,
+  .nav-btn .lock-icon {
+    display: none;
+  }
+  .nav-btn {
+    padding: 7px 8px;
+    font-size: 11.5px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .nav-btn {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .nav-btn {
+    padding: 9px 14px;
+    font-size: 13.5px;
+    gap: 7px;
+    border-radius: 10px;
+  }
+}
+
+.nav-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.nav-btn.active {
+  background: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.28);
+}
+
+.lock-icon {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) {
+  .nav-right {
+    gap: 9px;
+  }
+}
+
+/* Live Date & Clock Pill (Compressed on Tablet/Laptop, Full on Wide Desktop) */
+.datetime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 5px 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.datetime-badge .date-part,
+.datetime-badge .datetime-sep {
+  display: none;
+}
+
+.datetime-badge .time-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  .datetime-badge {
+    font-size: 11.5px;
+    padding: 5px 9px;
+  }
+  .datetime-badge .date-part,
+  .datetime-badge .datetime-sep {
+    display: inline;
+  }
+  .datetime-badge .datetime-sep {
+    opacity: 0.45;
+  }
+}
+
+@media (min-width: 1320px) {
+  .datetime-badge {
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    gap: 6px;
+  }
+  .datetime-badge .date-part,
+  .datetime-badge .datetime-sep {
+    display: inline;
+  }
+  .datetime-badge .datetime-sep {
+    opacity: 0.45;
+  }
+}
+
+.btn-lock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 9px;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+@media (min-width: 1200px) {
+  .btn-lock {
+    padding: 9px 13px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+.btn-lock:hover {
+  background: #ffe4e6;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(225, 29, 72, 0.15);
+}
+
+.hide-mobile {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .hide-mobile {
+    display: inline;
+  }
+}
+
+/* ================= TOP NAVBAR (TABLET, LAPTOP & DESKTOP COLLISION FIXED) ================= */
+.top-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.navbar-container {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 10px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+@media (min-width: 768px) {
+  .navbar-container {
+    padding: 0 12px;
+    height: 66px;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .navbar-container {
+    padding: 0 24px;
+    height: 70px;
+    gap: 14px;
+  }
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) {
+  .brand-box {
+    gap: 10px;
+  }
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+  transition: transform 0.2s ease;
+}
+
+@media (min-width: 1200px) {
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+}
+
+.brand-box:hover .brand-icon {
+  transform: scale(1.05);
+}
+
+.brand-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .brand-title {
+    font-size: 19px;
+  }
+}
+
+.brand-subtitle {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #4f46e5;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .brand-subtitle {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+}
+
+.desktop-nav {
+  display: none;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 11px;
+  gap: 2px;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1200px) {
+  .desktop-nav {
+    padding: 5px;
+    border-radius: 13px;
+    gap: 5px;
+  }
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 7px;
+  border: none;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  transition: all 0.2s ease;
+}
+
+/* Tablet & Small Laptop (768px - 1099px): Hide extra icons so 4 buttons fit cleanly without touching title */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .nav-btn svg:first-child,
+  .nav-btn .lock-icon {
+    display: none;
+  }
+  .nav-btn {
+    padding: 7px 8px;
+    font-size: 11.5px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .nav-btn {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .nav-btn {
+    padding: 9px 14px;
+    font-size: 13.5px;
+    gap: 7px;
+    border-radius: 10px;
+  }
+}
+
+.nav-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.nav-btn.active {
+  background: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.28);
+}
+
+.lock-icon {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1200px) {
+  .nav-right {
+    gap: 9px;
+  }
+}
+
+/* Live Date & Clock Pill (Compressed on Tablet/Laptop, Full on Wide Desktop) */
+.datetime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 5px 7px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.datetime-badge .date-part,
+.datetime-badge .datetime-sep {
+  display: none;
+}
+
+.datetime-badge .time-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  .datetime-badge {
+    font-size: 11.5px;
+    padding: 5px 9px;
+  }
+  .datetime-badge .date-part,
+  .datetime-badge .datetime-sep {
+    display: inline;
+  }
+  .datetime-badge .datetime-sep {
+    opacity: 0.45;
+  }
+}
+
+@media (min-width: 1320px) {
+  .datetime-badge {
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    gap: 6px;
+  }
+  .datetime-badge .date-part,
+  .datetime-badge .datetime-sep {
+    display: inline;
+  }
+  .datetime-badge .datetime-sep {
+    opacity: 0.45;
+  }
+}
+
+.btn-lock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 9px;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+@media (min-width: 1200px) {
+  .btn-lock {
+    padding: 9px 13px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+.btn-lock:hover {
+  background: #ffe4e6;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(225, 29, 72, 0.15);
+}
+
+.hide-mobile {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .hide-mobile {
+    display: inline;
+  }
+}
