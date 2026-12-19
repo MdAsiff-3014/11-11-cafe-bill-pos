@@ -4,6 +4,11 @@ const XLSX = require('xlsx');
 const Sale = require('../models/Sale');
 const Settings = require('../models/Settings');
 
+// இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD வடிவில் எடுத்தல்
+const getTodayIST = () => {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+};
+
 // Owner பாஸ்வேர்ட் சரிபார்ப்பு (Dynamic DB Password + .env Fallback)
 const verifyOwnerAccess = async (req, res, next) => {
   try {
@@ -35,14 +40,18 @@ router.get('/', verifyOwnerAccess, async (req, res) => {
   }
 });
 
-// POST /api/sales -> புது பில்லை MongoDB-ல சேவ் பண்ண (Customer Phone + Auto Bill Number)
+// POST /api/sales -> புது பில்லை MongoDB-ல சேவ் பண்ண (தினமும் நைட் 12:00 AM IST-க்கு #1-லிருந்து ரீசெட் ஆகும்)
 router.post('/', async (req, res) => {
   try {
-    const lastSale = await Sale.findOne().sort({ billNumber: -1 });
-    const nextBillNumber = lastSale ? lastSale.billNumber + 1 : 1;
+    const todayIso = getTodayIST();
+    const lastSaleToday = await Sale.findOne({ isoDate: todayIso }).sort({
+      billNumber: -1,
+    });
+    const nextBillNumber = lastSaleToday ? lastSaleToday.billNumber + 1 : 1;
 
     const newSale = new Sale({
       ...req.body,
+      isoDate: todayIso,
       customerPhone: req.body.customerPhone || '',
       billNumber: nextBillNumber,
     });

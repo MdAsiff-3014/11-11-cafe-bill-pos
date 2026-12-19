@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Store,
   ShoppingBag,
@@ -8,6 +8,7 @@ import {
   User,
   Lock,
   LogOut,
+  Clock,
 } from 'lucide-react';
 
 export default function Navbar({
@@ -17,10 +18,26 @@ export default function Navbar({
   onLock,
   ownerProfile,
 }) {
-  const todayStr = new Date().toLocaleDateString('en-GB', {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const todayStr = now.toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  });
+
+  const timeStr = now.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
   });
 
   return (
@@ -72,7 +89,14 @@ export default function Navbar({
           </nav>
 
           <div className="nav-right">
-            <span className="date-badge">{todayStr}</span>
+            <div className="datetime-badge" title="Current Date & Live Time">
+              <span className="date-part">{todayStr}</span>
+              <span className="datetime-sep">|</span>
+              <span className="time-part">
+                <Clock size={13} />
+                {timeStr}
+              </span>
+            </div>
 
             {/* Owner Admin Profile Avatar Button */}
             <button
