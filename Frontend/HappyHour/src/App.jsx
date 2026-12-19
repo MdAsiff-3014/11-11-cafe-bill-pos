@@ -11,7 +11,7 @@ import OwnerModal from './components/ownermodel';
 import DualReceiptModal from './components/dualreceiptmodal';
 
 const RAW_API_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+  import.meta.env.VITE_API_URL || 'https://happy-hour-backend-tzhy.onrender.com'
 ).replace(/\/+$/, '');
 const API_BASE = RAW_API_URL.endsWith('/api')
   ? RAW_API_URL

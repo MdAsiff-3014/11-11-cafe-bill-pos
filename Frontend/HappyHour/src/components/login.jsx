@@ -3,8 +3,8 @@ import { Store, Eye, EyeOff, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-re
 
 export default function Login({ onLoginSuccess, apiBase }) {
   const RAW_API = (
-    apiBase ||
     import.meta.env.VITE_API_URL ||
+    apiBase ||
     'http://localhost:5000'
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
