@@ -11,10 +11,11 @@ require('dotenv').config();
 const authRoutes = require('./routes/authRoutes');
 const dishRoutes = require('./routes/dishRoutes');
 const saleRoutes = require('./routes/saleRoutes');
+const expenseRoutes = require('./routes/expenseRoutes');
 
 const app = express();
 
-// Middlewares (10MB limit added for Base64 Dish Photos)
+// Middlewares (10MB limit added for Base64 Dish & Owner Photos)
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -23,6 +24,7 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/dishes', dishRoutes);
 app.use('/api/sales', saleRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 // Health Check Route
 app.get('/', (req, res) => {

@@ -1,7 +1,22 @@
 import React from 'react';
-import { Store, ShoppingBag, PlusCircle, BarChart3, Lock, LogOut } from 'lucide-react';
+import {
+  Store,
+  ShoppingBag,
+  PlusCircle,
+  BarChart3,
+  TrendingUp,
+  User,
+  Lock,
+  LogOut,
+} from 'lucide-react';
 
-export default function Navbar({ page, setPage, onProtectedNav, onLock }) {
+export default function Navbar({
+  page,
+  setPage,
+  onProtectedNav,
+  onLock,
+  ownerProfile,
+}) {
   const todayStr = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -46,10 +61,42 @@ export default function Navbar({ page, setPage, onProtectedNav, onLock }) {
               History of Sale
               <Lock size={12} className="lock-icon" />
             </button>
+            <button
+              onClick={() => onProtectedNav('profit-loss')}
+              className={`nav-btn ${page === 'profit-loss' ? 'active' : ''}`}
+            >
+              <TrendingUp size={16} />
+              Profit &amp; Loss
+              <Lock size={12} className="lock-icon" />
+            </button>
           </nav>
 
           <div className="nav-right">
             <span className="date-badge">{todayStr}</span>
+
+            {/* Owner Admin Profile Avatar Button */}
+            <button
+              onClick={() => onProtectedNav('admin')}
+              className={`owner-avatar-btn ${page === 'admin' ? 'active' : ''}`}
+              title="Owner Admin Settings"
+            >
+              <div className="owner-avatar-circle">
+                {ownerProfile?.photo ? (
+                  <img
+                    src={ownerProfile.photo}
+                    alt="Owner"
+                    className="owner-avatar-img"
+                  />
+                ) : (
+                  <User size={16} />
+                )}
+              </div>
+              <span className="hide-mobile">
+                {ownerProfile?.name || 'Admin'}
+              </span>
+              <Lock size={11} className="lock-icon" />
+            </button>
+
             <button onClick={onLock} className="btn-lock" title="Lock / Logout">
               <LogOut size={16} />
               <span className="hide-mobile">Lock</span>
@@ -81,9 +128,21 @@ export default function Navbar({ page, setPage, onProtectedNav, onLock }) {
           <BarChart3 size={20} />
           <span>Sales</span>
         </button>
+        <button
+          onClick={() => onProtectedNav('profit-loss')}
+          className={`mobile-nav-btn ${page === 'profit-loss' ? 'active' : ''}`}
+        >
+          <TrendingUp size={20} />
+          <span>P&amp;L</span>
+        </button>
+        <button
+          onClick={() => onProtectedNav('admin')}
+          className={`mobile-nav-btn ${page === 'admin' ? 'active' : ''}`}
+        >
+          <User size={20} />
+          <span>Admin</span>
+        </button>
       </nav>
     </>
   );
 }
-
-

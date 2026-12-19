@@ -5,11 +5,17 @@ import Navbar from './components/navbar';
 import BillingPage from './components/billingpage';
 import DishesPage from './components/dishespages';
 import HistoryPage from './components/historypage';
+import ProfitLossPage from './components/profitlosspage';
+import AdminPage from './components/adminpage';
 import OwnerModal from './components/ownermodel';
 import DualReceiptModal from './components/dualreceiptmodal';
 
-const RAW_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
-const API_BASE = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`;
+const RAW_API_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+).replace(/\/+$/, '');
+const API_BASE = RAW_API_URL.endsWith('/api')
+  ? RAW_API_URL
+  : `${RAW_API_URL}/api`;
 
 export default function App() {
   const [page, setPage] = useState(() => {
@@ -28,14 +34,27 @@ export default function App() {
   const [dualReceiptData, setDualReceiptData] = useState(null);
   const [accessPassword, setAccessPassword] = useState('');
 
-  // Backend-லிருந்து Dishes மற்றும் Sales டேட்டாவை எடுத்தல்
+  // Owner Profile (Navbar Avatar & Admin Page-க்காக)
+  const [ownerProfile, setOwnerProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem('happyHourOwnerProfile');
+      return saved ? JSON.parse(saved) : { name: 'Admin', photo: '' };
+    } catch {
+      return { name: 'Admin', photo: '' };
+    }
+  });
+
+  // Backend-லிருந்து Dishes, Sales மற்றும் Owner Public Profile எடுத்தல்
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
-        const headers = accessPassword ? { 'x-access-password': accessPassword } : {};
-        const [dishesRes, salesRes] = await Promise.all([
+        const headers = accessPassword
+          ? { 'x-access-password': accessPassword }
+          : {};
+        const [dishesRes, salesRes, profileRes] = await Promise.all([
           fetch(`${API_BASE}/dishes`),
           fetch(`${API_BASE}/sales`, { headers }),
+          fetch(`${API_BASE}/auth/owner-profile`).catch(() => null),
         ]);
 
         if (dishesRes.ok) {
@@ -59,6 +78,23 @@ export default function App() {
             0
           );
           setBillNumber(maxBill + 1);
+        }
+
+        if (profileRes && profileRes.ok) {
+          const pData = await profileRes.json();
+          if (pData && (pData.ownerName || pData.ownerPhoto)) {
+            const freshProfile = {
+              name: pData.ownerName || 'Admin',
+              email: pData.ownerEmail || '',
+              phone: pData.ownerPhone || '',
+              photo: pData.ownerPhoto || '',
+            };
+            setOwnerProfile(freshProfile);
+            localStorage.setItem(
+              'happyHourOwnerProfile',
+              JSON.stringify(freshProfile)
+            );
+          }
         }
       } catch (err) {
         console.error('Backend API fetch error:', err);
@@ -169,7 +205,7 @@ export default function App() {
   };
 
   if (page === 'login') {
-    return <Login onLoginSuccess={handleLoginSuccess} />;
+    return <Login onLoginSuccess={handleLoginSuccess} apiBase={API_BASE} />;
   }
 
   return (
@@ -179,6 +215,7 @@ export default function App() {
         setPage={setPage}
         onProtectedNav={(target) => setOwnerModalTarget(target)}
         onLock={handleLock}
+        ownerProfile={ownerProfile}
       />
 
       {loading ? (
@@ -215,11 +252,32 @@ export default function App() {
               accessPassword={accessPassword}
             />
           )}
+
+          {page === 'profit-loss' && (
+            <ProfitLossPage
+              sales={sales}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
+          )}
+
+          {page === 'admin' && (
+            <AdminPage
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+              ownerProfile={ownerProfile}
+              onProfileUpdated={(updatedProf, newOwnerPass) => {
+                setOwnerProfile(updatedProf);
+                if (newOwnerPass) setAccessPassword(newOwnerPass);
+              }}
+            />
+          )}
         </>
       )}
 
       <OwnerModal
         target={ownerModalTarget}
+        apiBase={API_BASE}
         onSuccess={(unlockedPage, verifiedPass) => {
           if (verifiedPass) setAccessPassword(verifiedPass);
           setPage(unlockedPage);

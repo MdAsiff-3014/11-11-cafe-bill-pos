@@ -2,16 +2,27 @@ const express = require('express');
 const router = express.Router();
 const XLSX = require('xlsx');
 const Sale = require('../models/Sale');
+const Settings = require('../models/Settings');
 
-// Owner பாஸ்வேர்ட் சரிபார்ப்பு (Sales History & Excel Export-க்காக)
-const verifyOwnerAccess = (req, res, next) => {
-  const pass = req.headers['x-access-password'] || req.query.ownerPassword;
-  const OWNER_HISTORY_PASS = process.env.OWNER_HISTORY_PASS || 'HH@owner99';
+// Owner பாஸ்வேர்ட் சரிபார்ப்பு (Dynamic DB Password + .env Fallback)
+const verifyOwnerAccess = async (req, res, next) => {
+  try {
+    const pass = req.headers['x-access-password'] || req.query.ownerPassword;
+    if (!pass) return next();
 
-  if (pass && pass !== OWNER_HISTORY_PASS) {
-    return res.status(403).json({ error: 'Unauthorized: Invalid Owner Password' });
+    const settings = await Settings.findOne({ key: 'main_shop_settings' });
+    const currentOwnerPass =
+      settings?.ownerPassword || process.env.OWNER_HISTORY_PASS || 'HH@owner99';
+
+    if (pass !== currentOwnerPass) {
+      return res
+        .status(403)
+        .json({ error: 'Unauthorized: Invalid Owner Password' });
+    }
+    next();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-  next();
 };
 
 // GET /api/sales -> எல்லா சேல்ஸ் ஹிஸ்டரியையும் எடுக்க (Owner Only)
@@ -92,5 +103,3 @@ router.get('/export', verifyOwnerAccess, async (req, res) => {
 });
 
 module.exports = router;
-
-
