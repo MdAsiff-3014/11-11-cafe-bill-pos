@@ -1,5 +1,8 @@
 const dns = require('dns');
-dns.setServers(['8.8.8.8', '1.1.1.1']);
+if (process.env.NODE_ENV !== 'production') {
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+}
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -16,12 +19,6 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
-// MongoDB Connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ MongoDB Connected Successfully!'))
-  .catch((err) => console.error('❌ MongoDB Connection Error:', err.message));
-
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/dishes', dishRoutes);
@@ -33,6 +30,16 @@ app.get('/', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Happy Hour Server running on http://localhost:${PORT}`);
-});
+
+// MongoDB கனெக்ட் ஆன பிறகே சர்வரை ஸ்டார்ட் செய்தல்
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log('✅ MongoDB Connected Successfully!');
+    app.listen(PORT, () => {
+      console.log(`🚀 Happy Hour Server running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('❌ MongoDB Connection Error:', err.message);
+  });

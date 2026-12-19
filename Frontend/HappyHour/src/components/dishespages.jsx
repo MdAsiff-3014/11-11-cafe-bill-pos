@@ -83,11 +83,12 @@ export default function DishesPage({ dishes, setDishes }) {
         setImgData('');
         if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
-        alert('டிஷ் சேவ் ஆகவில்லை! Backend சர்வர் ஓடுதா என்று பார்க்கவும்.');
+        const errData = await res.json().catch(() => ({}));
+        alert(`டிஷ் சேவ் ஆகவில்லை! (Status: ${res.status}) - ${errData.message || errData.error || 'Backend route/DB சரிபார்க்கவும்.'}`);
       }
     } catch (err) {
       console.error('Add dish error:', err);
-      alert('சர்வர் கனெக்ஷன் எரர்! Backend ரன் ஆகுதா என செக் பண்ணவும்.');
+      alert(`சர்வர் கனெக்ஷன் எரர்! API URL: ${API_BASE} — Backend ரன் ஆகுதா என செக் பண்ணவும்.`);
     } finally {
       setSubmitting(false);
     }
