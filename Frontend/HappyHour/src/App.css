@@ -3070,3 +3070,120 @@ body,
     display: inline;
   }
 }
+
+/* ================= ULTRA-COMPACT 320px - 374px MOBILE FIX ================= */
+@media (max-width: 374px) {
+  /* 1. Top Navbar & Live Clock Compression (320px) */
+  .navbar-container {
+    padding: 0 6px !important;
+    height: 54px !important;
+    gap: 4px !important;
+  }
+
+  .brand-box {
+    gap: 5px !important;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+  }
+
+  .brand-icon svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .brand-title {
+    font-size: 12.5px !important;
+  }
+
+  .brand-subtitle {
+    display: none !important; /* 320px-ல் இடத்தை மிச்சப்படுத்த POS BILLING SYSTEM மறைக்கப்படும் */
+  }
+
+  .nav-right {
+    gap: 4px !important;
+  }
+
+  .datetime-badge {
+    font-size: 9.5px !important;
+    padding: 3px 5px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+  }
+
+  .datetime-badge .time-part svg {
+    display: none !important; /* 320px-ல் கடிகார ஐகான் மறைந்து நேரம் மட்டும் தெளிவாகத் தெரியும் */
+  }
+
+  .owner-avatar-btn {
+    padding: 2px !important;
+  }
+
+  .owner-avatar-circle {
+    width: 25px !important;
+    height: 25px !important;
+  }
+
+  .btn-lock {
+    padding: 5px 6px !important;
+    border-radius: 7px !important;
+  }
+
+  .btn-lock svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  /* 2. All Pages, Cards & Admin Form Inputs (320px Overflow Fix) */
+  .main-container {
+    padding: 8px !important;
+  }
+
+  .card {
+    padding: 10px !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+  }
+
+  .card-heading {
+    font-size: 15px !important;
+  }
+
+  .admin-grid,
+  .pnl-summary-grid,
+  .pnl-two-col,
+  .expense-entry-form,
+  .billing-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .form-group,
+  .form-stack,
+  .admin-grid > div {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .input-field {
+    font-size: 13.5px !important;
+    padding: 9px 10px !important;
+    border-radius: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    font-size: 13px !important;
+    padding: 10px 12px !important;
+  }
+
+  .mobile-nav-btn {
+    font-size: 10px !important;
+  }
+}
