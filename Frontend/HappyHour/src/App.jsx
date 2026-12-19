@@ -10,12 +10,7 @@ import AdminPage from './components/adminpage';
 import OwnerModal from './components/ownermodel';
 import DualReceiptModal from './components/dualreceiptmodal';
 
-const RAW_API_URL = (
-  import.meta.env.VITE_API_URL || 'https://happy-hour-backend-tzhy.onrender.com'
-).replace(/\/+$/, '');
-const API_BASE = RAW_API_URL.endsWith('/api')
-  ? RAW_API_URL
-  : `${RAW_API_URL}/api`;
+const API_BASE = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
 export default function App() {
   const [page, setPage] = useState(() => {

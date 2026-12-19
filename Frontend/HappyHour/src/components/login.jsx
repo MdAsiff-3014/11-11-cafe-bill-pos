@@ -3,9 +3,7 @@ import { Store, Eye, EyeOff, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-re
 
 export default function Login({ onLoginSuccess, apiBase }) {
   const RAW_API = (
-    import.meta.env.VITE_API_URL ||
-    apiBase ||
-    'http://localhost:5000'
+    apiBase || 'https://happy-hour-backend-tzhy.onrender.com/api'
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
