@@ -15,7 +15,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
 
   // Forgot Password / Owner OTP Reset States
   const [forgotMode, setForgotMode] = useState(false);
-  const [otpStep, setOtpStep] = useState(1); // 1: Enter Email/Phone, 2: Enter OTP & New Passwords
+  const [otpStep, setOtpStep] = useState(1);
   const [identifier, setIdentifier] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [newStaffPass, setNewStaffPass] = useState('');
@@ -24,10 +24,6 @@ export default function Login({ onLoginSuccess, apiBase }) {
   const [newOwnerEmail, setNewOwnerEmail] = useState('');
   const [newOwnerPhone, setNewOwnerPhone] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
-
-  // Fallback credentials (Backend offline-ஆ இருந்தா மட்டும்)
-  const FALLBACK_STAFF_ID = 'happycounter';
-  const FALLBACK_STAFF_PASS = 'HH@counter26';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -58,12 +54,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
         setError(data.message || 'Incorrect Counter ID or Password!');
       }
     } catch (err) {
-      // Backend reachable இல்லாத நேரத்துல மட்டும் fallback check
-      if (cleanId === FALLBACK_STAFF_ID && password === FALLBACK_STAFF_PASS) {
-        onLoginSuccess();
-      } else {
-        setError('Server connection error! Please check backend or password.');
-      }
+      setError('Server connection error! Please check internet or backend server.');
     } finally {
       setLoading(false);
     }

@@ -33,10 +33,6 @@ export default function OwnerModal({ target, apiBase, onSuccess, onClose }) {
 
   if (!target) return null;
 
-  // Fallback passwords (Backend offline-ஆ இருந்தா மட்டும்)
-  const FALLBACK_MENU_PASS = 'HH@menu26';
-  const FALLBACK_OWNER_PASS = 'HH@owner99';
-
   const isMenuTarget = target === 'dishes';
 
   const getTargetMeta = () => {
@@ -98,18 +94,7 @@ export default function OwnerModal({ target, apiBase, onSuccess, onClose }) {
         );
       }
     } catch (err) {
-      // Offline fallback check
-      const validOffline = isMenuTarget
-        ? password === FALLBACK_MENU_PASS || password === FALLBACK_OWNER_PASS
-        : password === FALLBACK_OWNER_PASS;
-
-      if (validOffline) {
-        const verifiedPass = password;
-        resetAllStates();
-        onSuccess(target, verifiedPass);
-      } else {
-        setError('Incorrect Password! Please try again.');
-      }
+      setError('Server connection error! Unable to verify password.');
     } finally {
       setLoading(false);
     }
