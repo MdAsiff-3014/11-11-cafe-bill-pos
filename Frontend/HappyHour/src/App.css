@@ -2427,3 +2427,8 @@ body,
   }
 }
 
+/* Fix Search Input Left Padding on 320px Mobile */
+.input-field.search-input {
+  padding-left: 40px !important;
+}
+
