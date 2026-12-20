@@ -22,21 +22,20 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
-  const todayISO = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-  const currentMonthISO = todayISO.slice(0, 7); // YYYY-MM
+  const todayISO = new Date().toISOString().split('T')[0];
+  const currentMonthISO = todayISO.slice(0, 7);
 
-  // Filter states: 'today' | 'month' | 'dateRange' | 'all'
   const [filterMode, setFilterMode] = useState('today');
   const [selectedMonth, setSelectedMonth] = useState(currentMonthISO);
   const [fromDate, setFromDate] = useState(todayISO);
   const [toDate, setToDate] = useState(todayISO);
 
-  // Expenses list state (Backend + Local fallback)
   const [expenses, setExpenses] = useState([]);
   const [itemName, setItemName] = useState('');
   const [itemPrice, setItemPrice] = useState('');
   const [expenseDate, setExpenseDate] = useState(todayISO);
   const [savingExpense, setSavingExpense] = useState(false);
+  const [hoveredPt, setHoveredPt] = useState(null);
 
   const normalizeDate = (dateStr) => {
     if (!dateStr) return '';
@@ -51,7 +50,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     return dateStr;
   };
 
-  // Backend-லிருந்து செலவுகள் (Expenses) டேட்டாவை எடுத்தல்
   useEffect(() => {
     const fetchExpenses = async () => {
       try {
@@ -72,7 +70,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
       } catch (err) {
         console.error('Expense fetch fallback to local cache:', err);
       }
-      // Backend ரெடி ஆகும் வரை LocalStorage cache-லிருந்து எடுத்தல்
       const cached = localStorage.getItem('happyHourExpensesCache');
       if (cached) {
         try {
@@ -86,7 +83,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     fetchExpenses();
   }, [API_BASE, accessPassword]);
 
-  // புது செலவு (Item + Price) சேர்த்தல்
   const handleAddExpense = async (e) => {
     e.preventDefault();
     const cleanName = itemName.trim();
@@ -123,7 +119,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         setExpenses(updated);
         localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
       } else {
-        // Backend route இன்னும் ஆட் பண்ணாத நேரத்துலயும் UI-ல உடனே வேலை செய்ய
         const localEntry = { ...payload, id: `local-${Date.now()}` };
         const updated = [localEntry, ...expenses];
         setExpenses(updated);
@@ -141,7 +136,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     }
   };
 
-  // செலவை நீக்குதல்
   const handleDeleteExpense = async (id) => {
     if (!window.confirm('இந்த செலவு பதிவை நீக்க வேண்டுமா?')) return;
 
@@ -162,7 +156,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
   };
 
-  // Filter helper
   const matchesFilter = (rawDate) => {
     const iso = normalizeDate(rawDate);
     if (filterMode === 'today') return iso === todayISO;
@@ -185,7 +178,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     [expenses, filterMode, todayISO, selectedMonth, fromDate, toDate]
   );
 
-  // Today's Quick P&L
   const todayStats = useMemo(() => {
     const inc = sales
       .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
@@ -196,7 +188,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     return { income: inc, expense: exp, net: inc - exp };
   }, [sales, expenses, todayISO]);
 
-  // Monthly Quick P&L
   const monthStats = useMemo(() => {
     const targetMonth = filterMode === 'month' ? selectedMonth : currentMonthISO;
     const inc = sales
@@ -208,7 +199,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     return { month: targetMonth, income: inc, expense: exp, net: inc - exp };
   }, [sales, expenses, filterMode, selectedMonth, currentMonthISO]);
 
-  // Active Filter Totals
   const totalIncome = filteredSales.reduce(
     (sum, s) => sum + (Number(s.total) || 0),
     0
@@ -220,7 +210,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const netProfitLoss = totalIncome - totalExpense;
   const isProfit = netProfitLoss >= 0;
 
-  // Dual-Line Chart Series (தேதி வாரியாக Income vs Expense)
   const chartSeries = useMemo(() => {
     const map = {};
     filteredSales.forEach((s) => {
@@ -248,13 +237,12 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
       }));
   }, [filteredSales, filteredExpenses]);
 
-  // SVG Geometry (HistoryPage-ன் அதே Trading Chart அமைப்பு)
   const chartGeometry = useMemo(() => {
     if (chartSeries.length === 0) return null;
     const width = 760;
-    const height = 230;
+    const height = 235;
     const padX = 46;
-    const padTop = 26;
+    const padTop = 34;
     const padBottom = 34;
 
     const maxVal = Math.max(
@@ -285,7 +273,9 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     const incomeArea =
       points.length === 1
         ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${points[0].yIncome} L ${points[0].x + 30} ${points[0].yIncome} L ${points[0].x + 30} ${padTop + plotH} Z`
-        : `${incomeLine} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+        : `${incomeLine} L ${points[points.length - 1].x.toFixed(1)} ${(
+            padTop + plotH
+          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
     return {
       width,
@@ -308,7 +298,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     return 'All Time Statement';
   };
 
-  // Excel (.csv) Download
   const handleExportPnLExcel = () => {
     const headers = ['Date', 'Expense Item', 'Expense Amount (INR)'];
     const rows = filteredExpenses.map((e) => [
@@ -340,6 +329,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
+
+  const pnlAnimKey = `${filterMode}-${selectedMonth}-${fromDate}-${toDate}-${chartSeries.length}-${totalExpense}`;
 
   return (
     <main className="main-container medium-container">
@@ -544,7 +535,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         </div>
       </section>
 
-      {/* DUAL-LINE GRAPH: INCOME VS EXPENSE */}
+      {/* ANIMATED DUAL-LINE GRAPH: INCOME VS EXPENSE (OPTION 3 COMBO) */}
       <section className="card trading-chart-card">
         <div className="chart-header-row">
           <div className="chart-title-wrap">
@@ -574,6 +565,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         ) : (
           <div className="trading-svg-wrapper">
             <svg
+              key={pnlAnimKey}
               viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
               className="trading-svg"
               preserveAspectRatio="none"
@@ -617,8 +609,12 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 );
               })}
 
-              {/* Income Area & Green Line */}
-              <path d={chartGeometry.incomeArea} fill="url(#pnlIncomeGrad)" />
+              {/* Animated Income Area & Green Line */}
+              <path
+                d={chartGeometry.incomeArea}
+                fill="url(#pnlIncomeGrad)"
+                className="anim-area-fade"
+              />
               <path
                 d={chartGeometry.incomeLine}
                 fill="none"
@@ -626,9 +622,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="anim-line-draw"
               />
 
-              {/* Expense Red Line */}
+              {/* Animated Expense Red Line */}
               <path
                 d={chartGeometry.expenseLine}
                 fill="none"
@@ -637,41 +634,111 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 strokeDasharray="6 3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="anim-line-draw-delay"
               />
 
-              {/* Data Points */}
-              {chartGeometry.points.map((pt, i) => (
-                <g key={pt.date}>
-                  <circle
-                    cx={pt.x}
-                    cy={pt.yIncome}
-                    r="4.5"
-                    fill="#ffffff"
-                    stroke="#059669"
-                    strokeWidth="2.5"
+              {/* Data Points, Live Pulse & Hover */}
+              {chartGeometry.points.map((pt, i) => {
+                const isLast = i === chartGeometry.points.length - 1;
+                const delaySec = Math.min(0.2 + i * 0.12, 1.2);
+                return (
+                  <g
+                    key={pt.date}
+                    className="anim-point-pop"
+                    style={{ animationDelay: `${delaySec}s` }}
+                    onMouseEnter={() => setHoveredPt(pt)}
+                    onMouseLeave={() => setHoveredPt(null)}
+                  >
+                    {isLast && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.yIncome}
+                        r="5"
+                        fill="#10b981"
+                        className="anim-pulse-ring"
+                      />
+                    )}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.yIncome}
+                      r="4.5"
+                      fill="#ffffff"
+                      stroke="#059669"
+                      strokeWidth="2.5"
+                      className="chart-interactive-point"
+                    />
+                    <circle
+                      cx={pt.x}
+                      cy={pt.yExpense}
+                      r="4.5"
+                      fill="#ffffff"
+                      stroke="#e11d48"
+                      strokeWidth="2.5"
+                      className="chart-interactive-point"
+                    />
+                    {(chartGeometry.points.length <= 10 ||
+                      i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                      <text
+                        x={pt.x}
+                        y={chartGeometry.height - 10}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="#475569"
+                      >
+                        {pt.shortDate}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Interactive Floating Hover Tooltip */}
+              {hoveredPt && (
+                <g
+                  transform={`translate(${Math.min(
+                    Math.max(hoveredPt.x - 65, 50),
+                    chartGeometry.width - 140
+                  )}, ${Math.max(Math.min(hoveredPt.yIncome, hoveredPt.yExpense) - 62, 4)})`}
+                  style={{ pointerEvents: 'none' }}
+                >
+                  <rect
+                    width="130"
+                    height="50"
+                    rx="7"
+                    fill="#0f172a"
+                    opacity="0.95"
                   />
-                  <circle
-                    cx={pt.x}
-                    cy={pt.yExpense}
-                    r="4.5"
-                    fill="#ffffff"
-                    stroke="#e11d48"
-                    strokeWidth="2.5"
-                  />
-                  {(chartGeometry.points.length <= 10 ||
-                    i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
-                    <text
-                      x={pt.x}
-                      y={chartGeometry.height - 10}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="#475569"
-                    >
-                      {pt.shortDate}
-                    </text>
-                  )}
+                  <text
+                    x="65"
+                    y="14"
+                    textAnchor="middle"
+                    fontSize="9"
+                    fill="#94a3b8"
+                  >
+                    {hoveredPt.date}
+                  </text>
+                  <text
+                    x="65"
+                    y="28"
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="bold"
+                    fill="#34d399"
+                  >
+                    In: ₹{hoveredPt.income.toFixed(0)} | Out: ₹{hoveredPt.expense.toFixed(0)}
+                  </text>
+                  <text
+                    x="65"
+                    y="42"
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="bold"
+                    fill={hoveredPt.net >= 0 ? '#60a5fa' : '#fb7185'}
+                  >
+                    Net: {hoveredPt.net >= 0 ? '+' : '-'}₹{Math.abs(hoveredPt.net).toFixed(0)}
+                  </text>
                 </g>
-              ))}
+              )}
             </svg>
           </div>
         )}
@@ -735,7 +802,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
 
       {/* TWO-COLUMN: EXPENSE TABLE & PRINTABLE BILL RECEIPT */}
       <section className="pnl-two-col">
-        {/* Left: Expense Table */}
         <div className="card no-padding">
           <div className="table-header-bar">
             <h3>Expense List ({filteredExpenses.length})</h3>
@@ -793,7 +859,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
           )}
         </div>
 
-        {/* Right: Printable Bill Receipt Statement */}
         <div className="card">
           <div
             style={{
@@ -883,4 +948,3 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     </main>
   );
 }
-

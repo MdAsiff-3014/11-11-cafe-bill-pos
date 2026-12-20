@@ -3187,3 +3187,100 @@ body,
     font-size: 10px !important;
   }
 }
+
+/* =========================================================
+   OPTION 3: TRADING GRAPH ANIMATIONS (LINE DRAW + PULSE + TOOLTIP)
+   ========================================================= */
+@keyframes drawTradingLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fadeInChartArea {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popChartPoint {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseLiveDot {
+  0% {
+    r: 5;
+    opacity: 0.75;
+  }
+  100% {
+    r: 15;
+    opacity: 0;
+  }
+}
+
+.anim-line-draw {
+  stroke-dasharray: 2200;
+  stroke-dashoffset: 2200;
+  animation: drawTradingLine 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-line-draw-delay {
+  stroke-dasharray: 2200;
+  stroke-dashoffset: 2200;
+  animation: drawTradingLine 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+.anim-area-fade {
+  opacity: 0;
+  animation: fadeInChartArea 0.8s ease-out 0.55s forwards;
+}
+
+.anim-point-pop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popChartPoint 0.45s ease-out forwards;
+}
+
+.anim-pulse-ring {
+  animation: pulseLiveDot 1.8s infinite ease-out;
+}
+
+.chart-interactive-point {
+  cursor: pointer;
+  transition: r 0.2s ease;
+}
+
+.chart-interactive-point:hover {
+  r: 7.5;
+}
+
+@media print {
+  .anim-line-draw,
+  .anim-line-draw-delay,
+  .anim-area-fade,
+  .anim-point-pop {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .anim-pulse-ring {
+    display: none !important;
+  }
+}
+
+

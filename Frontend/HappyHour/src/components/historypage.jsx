@@ -21,8 +21,8 @@ export default function HistoryPage({ sales }) {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthISO);
   const [fromDate, setFromDate] = useState(todayISO);
   const [toDate, setToDate] = useState(todayISO);
+  const [hoveredPt, setHoveredPt] = useState(null);
 
-  // Helper to normalize older date formats ("16 Dec 2026") or ISO ("2026-12-16") to YYYY-MM-DD
   const normalizeDate = (dateStr) => {
     if (!dateStr) return '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
@@ -36,7 +36,6 @@ export default function HistoryPage({ sales }) {
     return dateStr;
   };
 
-  // இன்றைய மொத்த வருமானம் (Today's Revenue) & ஒட்டுமொத்த வருமானம் (All-Time Total Revenue)
   const todayRevenue = useMemo(() => {
     return sales
       .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
@@ -47,33 +46,26 @@ export default function HistoryPage({ sales }) {
     return sales.reduce((sum, s) => sum + s.total, 0);
   }, [sales]);
 
-  // Filtered sales list based on selected filter mode
   const filteredSales = useMemo(() => {
     return sales.filter((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
-      if (filterMode === 'today') {
-        return iso === todayISO;
-      }
-      if (filterMode === 'month') {
-        return iso.startsWith(selectedMonth);
-      }
+      if (filterMode === 'today') return iso === todayISO;
+      if (filterMode === 'month') return iso.startsWith(selectedMonth);
       if (filterMode === 'dateRange') {
         if (fromDate && iso < fromDate) return false;
         if (toDate && iso > toDate) return false;
         return true;
       }
-      return true; // 'all'
+      return true;
     });
   }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate]);
 
-  // Dynamic KPIs based on filteredSales
   const filteredRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
   const totalBills = filteredSales.length;
   const takeHomeCount = filteredSales.filter(
     (s) => s.orderType === 'Take Home'
   ).length;
 
-  // Trading-style Chart Data (தேதி வாரியாக சேல்ஸ் கணக்கீடு)
   const chartSeries = useMemo(() => {
     const grouped = {};
     filteredSales.forEach((s) => {
@@ -85,18 +77,17 @@ export default function HistoryPage({ sales }) {
     const sortedDates = Object.keys(grouped).sort();
     return sortedDates.map((d) => ({
       date: d,
-      shortDate: d.slice(5), // MM-DD
+      shortDate: d.slice(5),
       amount: grouped[d],
     }));
   }, [filteredSales]);
 
-  // SVG Trading Chart Coordinates
   const chartGeometry = useMemo(() => {
     if (chartSeries.length === 0) return null;
     const width = 760;
-    const height = 220;
-    const padX = 42;
-    const padTop = 24;
+    const height = 225;
+    const padX = 44;
+    const padTop = 34;
     const padBottom = 34;
 
     const maxVal = Math.max(...chartSeries.map((c) => c.amount), 100);
@@ -147,7 +138,6 @@ export default function HistoryPage({ sales }) {
     return 'All Time Records';
   };
 
-  // Excel (.csv) Download Handler
   const handleExportExcel = () => {
     if (!filteredSales || filteredSales.length === 0) {
       alert('Download panna sales records edhuvum illai!');
@@ -198,9 +188,12 @@ export default function HistoryPage({ sales }) {
     URL.revokeObjectURL(url);
   };
 
+  // Unique key so animation replays whenever filter changes
+  const chartAnimKey = `${filterMode}-${selectedMonth}-${fromDate}-${toDate}-${chartSeries.length}`;
+
   return (
     <main className="main-container medium-container">
-      {/* OWNER LIVE REVENUE OVERVIEW (TODAY VS TOTAL) */}
+      {/* OWNER LIVE REVENUE OVERVIEW */}
       <section className="owner-highlight-grid">
         <div className="card highlight-card emerald-highlight">
           <div className="highlight-icon emerald-bg">
@@ -240,7 +233,6 @@ export default function HistoryPage({ sales }) {
             </div>
           </div>
 
-          {/* Quick Preset Buttons */}
           <div className="preset-btn-group">
             <button
               type="button"
@@ -282,7 +274,6 @@ export default function HistoryPage({ sales }) {
           </div>
         </div>
 
-        {/* Dynamic Inputs for Month or Date Range */}
         {filterMode === 'month' && (
           <div className="filter-inputs-bar">
             <div className="filter-input-group">
@@ -321,7 +312,7 @@ export default function HistoryPage({ sales }) {
         )}
       </section>
 
-      {/* TRADING-STYLE SALES TREND CHART */}
+      {/* ANIMATED TRADING-STYLE SALES TREND CHART (OPTION 3 COMBO) */}
       <section className="card trading-chart-card">
         <div className="chart-header-row">
           <div className="chart-title-wrap">
@@ -348,6 +339,7 @@ export default function HistoryPage({ sales }) {
         ) : (
           <div className="trading-svg-wrapper">
             <svg
+              key={chartAnimKey}
               viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
               className="trading-svg"
               preserveAspectRatio="none"
@@ -392,10 +384,14 @@ export default function HistoryPage({ sales }) {
                 );
               })}
 
-              {/* Shaded Area Under Curve */}
-              <path d={chartGeometry.areaPath} fill="url(#tradingAreaGrad)" />
+              {/* Animated Shaded Area Under Curve */}
+              <path
+                d={chartGeometry.areaPath}
+                fill="url(#tradingAreaGrad)"
+                className="anim-area-fade"
+              />
 
-              {/* Main Green Trading Line */}
+              {/* Animated Main Green Trading Line */}
               <path
                 d={chartGeometry.linePath}
                 fill="none"
@@ -403,43 +399,102 @@ export default function HistoryPage({ sales }) {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="anim-line-draw"
               />
 
-              {/* Data Points & Labels */}
-              {chartGeometry.points.map((pt, i) => (
-                <g key={pt.date}>
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r="5"
-                    fill="#ffffff"
-                    stroke="#059669"
-                    strokeWidth="2.5"
-                  />
-                  <text
-                    x={pt.x}
-                    y={pt.y - 10}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="600"
-                    fill="#065f46"
+              {/* Data Points, Live Pulse & Interactive Hover */}
+              {chartGeometry.points.map((pt, i) => {
+                const isLast = i === chartGeometry.points.length - 1;
+                const delaySec = Math.min(0.2 + i * 0.12, 1.2);
+                return (
+                  <g
+                    key={pt.date}
+                    className="anim-point-pop"
+                    style={{ animationDelay: `${delaySec}s` }}
+                    onMouseEnter={() => setHoveredPt(pt)}
+                    onMouseLeave={() => setHoveredPt(null)}
                   >
-                    ₹{Math.round(pt.amount)}
-                  </text>
-                  {(chartGeometry.points.length <= 10 ||
-                    i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                    {isLast && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="6"
+                        fill="#10b981"
+                        className="anim-pulse-ring"
+                      />
+                    )}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="5"
+                      fill="#ffffff"
+                      stroke="#059669"
+                      strokeWidth="2.5"
+                      className="chart-interactive-point"
+                    />
                     <text
                       x={pt.x}
-                      y={chartGeometry.height - 10}
+                      y={pt.y - 10}
                       textAnchor="middle"
                       fontSize="10"
-                      fill="#475569"
+                      fontWeight="600"
+                      fill="#065f46"
                     >
-                      {pt.shortDate}
+                      ₹{Math.round(pt.amount)}
                     </text>
-                  )}
+                    {(chartGeometry.points.length <= 10 ||
+                      i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                      <text
+                        x={pt.x}
+                        y={chartGeometry.height - 10}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="#475569"
+                      >
+                        {pt.shortDate}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Interactive Floating Hover Tooltip */}
+              {hoveredPt && (
+                <g
+                  transform={`translate(${Math.min(
+                    Math.max(hoveredPt.x - 56, 48),
+                    chartGeometry.width - 125
+                  )}, ${Math.max(hoveredPt.y - 54, 4)})`}
+                  style={{ pointerEvents: 'none' }}
+                >
+                  <rect
+                    width="112"
+                    height="38"
+                    rx="7"
+                    fill="#0f172a"
+                    opacity="0.95"
+                  />
+                  <text
+                    x="56"
+                    y="14"
+                    textAnchor="middle"
+                    fontSize="9"
+                    fill="#94a3b8"
+                  >
+                    {hoveredPt.date}
+                  </text>
+                  <text
+                    x="56"
+                    y="29"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="bold"
+                    fill="#34d399"
+                  >
+                    Sales: ₹{hoveredPt.amount.toFixed(0)}
+                  </text>
                 </g>
-              ))}
+              )}
             </svg>
           </div>
         )}
@@ -493,7 +548,7 @@ export default function HistoryPage({ sales }) {
         </div>
       </section>
 
-      {/* TRANSACTIONS TABLE (Desktop/Tablet) & CARD LIST (Mobile) */}
+      {/* TRANSACTIONS TABLE & MOBILE CARDS */}
       <section className="card no-padding">
         <div className="table-header-bar">
           <h3>Transactions ({filteredSales.length})</h3>
@@ -510,7 +565,6 @@ export default function HistoryPage({ sales }) {
           </div>
         ) : (
           <>
-            {/* Desktop & Tablet View */}
             <div className="table-responsive desktop-table-view">
               <table className="sales-table">
                 <thead>
@@ -558,7 +612,6 @@ export default function HistoryPage({ sales }) {
               </table>
             </div>
 
-            {/* Mobile Card View */}
             <div className="mobile-sales-cards">
               {filteredSales.map((s) => (
                 <div key={s.id} className="mobile-sale-item">
