@@ -41,29 +41,29 @@ export default function Navbar({
     hour12: true,
   });
 
-  // Admin பேஜுக்கு உள்ளே இருக்கும்போது மட்டும் true; வெளியே போனால் உடனே false (Normal)
+  // Admin பேஜுக்கு உள்ளே இருக்கும்போது மட்டும் true; வெளியே வந்தால் உடனே false
   const isAdminActive = page === 'admin';
 
-  // Admin உள்ளே இருக்கும்போது பச்சை நிறம், வெளியே வந்தால் நார்மல்
+  // கலர் மாற்றம் மட்டும் (எந்த Toggle நகர்வும் இல்லை)
   const adminBtnStyle = isAdminActive
     ? {
         backgroundColor: '#ecfdf5',
         border: '1.5px solid #10b981',
         boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.14)',
-        transition: 'all 0.25s ease',
+        transition: 'background-color 0.2s ease, border-color 0.2s ease',
       }
     : {
-        transition: 'all 0.25s ease',
+        transition: 'background-color 0.2s ease, border-color 0.2s ease',
       };
 
   const adminIconStyle = isAdminActive
     ? {
         backgroundColor: '#10b981',
         color: '#ffffff',
-        transition: 'all 0.25s ease',
+        transition: 'background-color 0.2s ease',
       }
     : {
-        transition: 'all 0.25s ease',
+        transition: 'background-color 0.2s ease',
       };
 
   return (
@@ -124,7 +124,7 @@ export default function Navbar({
               </span>
             </div>
 
-            {/* Owner Admin Toggle Button: Left-to-Right Icon Swap & Green Active Mode */}
+            {/* Owner Admin Profile Avatar Button (No toggle movement, only Green color when active) */}
             <button
               onClick={() => onProtectedNav('admin')}
               className={`owner-avatar-btn ${isAdminActive ? 'active' : ''}`}
@@ -135,44 +135,24 @@ export default function Navbar({
                   : 'Open Owner Admin Settings'
               }
             >
-              {!isAdminActive ? (
-                <>
-                  {/* 1. வெளியே இருக்கும்போது (Normal): [User Icon] [Name] [Lock] */}
-                  <div className="owner-avatar-circle" style={adminIconStyle}>
-                    {ownerProfile?.photo ? (
-                      <img
-                        src={ownerProfile.photo}
-                        alt="Owner"
-                        className="owner-avatar-img"
-                      />
-                    ) : (
-                      <User size={16} />
-                    )}
-                  </div>
-                  <span className="hide-mobile">
-                    {ownerProfile?.name || 'Admin'}
-                  </span>
-                  <Lock size={11} className="lock-icon" />
-                </>
+              <div className="owner-avatar-circle" style={adminIconStyle}>
+                {ownerProfile?.photo ? (
+                  <img
+                    src={ownerProfile.photo}
+                    alt="Owner"
+                    className="owner-avatar-img"
+                  />
+                ) : (
+                  <User size={16} />
+                )}
+              </div>
+              <span className="hide-mobile">
+                {ownerProfile?.name || 'Admin'}
+              </span>
+              {isAdminActive ? (
+                <Unlock size={12} style={{ color: '#059669' }} />
               ) : (
-                <>
-                  {/* 2. உள்ளே இருக்கும்போது (Green Active): [Unlock] [Name] [User Icon Right Side] */}
-                  <Unlock size={12} style={{ color: '#059669' }} />
-                  <span className="hide-mobile">
-                    {ownerProfile?.name || 'Admin'}
-                  </span>
-                  <div className="owner-avatar-circle" style={adminIconStyle}>
-                    {ownerProfile?.photo ? (
-                      <img
-                        src={ownerProfile.photo}
-                        alt="Owner"
-                        className="owner-avatar-img"
-                      />
-                    ) : (
-                      <User size={16} />
-                    )}
-                  </div>
-                </>
+                <Lock size={11} className="lock-icon" />
               )}
             </button>
 
