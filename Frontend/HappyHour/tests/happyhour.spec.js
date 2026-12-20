@@ -69,7 +69,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await loginBtn.click();
 
     const errorText = page.locator('.error-text');
-    await errorText.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    await errorText.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     logAudit(
       '1. Login Page',
       'Wrong Password Error Message',
@@ -91,7 +91,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await loginBtn.click();
 
     const billingHeading = page.locator('text=CURRENT ORDER');
-    await billingHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    await billingHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     const loggedIn = await billingHeading.isVisible();
     logAudit(
       '1. Login Page',
@@ -184,7 +184,8 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     }
   });
 
-  // 3. DISHES PAGE TEST
+
+ // 3. DISHES PAGE TEST
   test('Page 3: Dishes Page (Add / Edit / Delete Dish)', async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem('happyHomeStaffAuth', 'true')
@@ -235,7 +236,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const addHeading = page.locator('text=Add New Dish to Menu');
-    await addHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    await addHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     logAudit(
       '3. Dishes Page',
       'Menu Password Unlock',
@@ -311,7 +312,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const historyTitle = page.locator('text=Sales Analytics Dashboard');
-    await historyTitle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    await historyTitle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     logAudit(
       '4. History Page',
       'Owner Unlock & Sales Table',
@@ -332,7 +333,8 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     );
   });
 
-  // 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST (FIXED)
+
+// 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST
   test('Page 5: Daily Expense Popup & Owner P&L Dashboard', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('happyHomeStaffAuth', 'true');
@@ -404,7 +406,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     const inTable = await tableRow.isVisible();
     const inReceipt = await page
-      .locator('.pnl-receipt-card:has-text("Cooking Gas")')
+      .locator('.pnl-receipt-card:has-text("850.00")')
       .isVisible();
 
     logAudit(
