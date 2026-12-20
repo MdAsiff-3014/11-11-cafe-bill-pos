@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Trash2, ImagePlus, X } from 'lucide-react';
+import { Trash2, Pencil, ImagePlus, X } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -8,6 +8,7 @@ export default function DishesPage({ dishes, setDishes }) {
   const [rate, setRate] = useState('');
   const [category, setCategory] = useState('Snacks');
   const [imgData, setImgData] = useState('');
+  const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -50,14 +51,42 @@ export default function DishesPage({ dishes, setDishes }) {
     reader.readAsDataURL(file);
   };
 
-  const handleAdd = async (e) => {
+  // ஃபார்மை கிளியர் செய்யும் ஃபங்ஷன்
+  const resetForm = () => {
+    setName('');
+    setRate('');
+    setCategory('Snacks');
+    setImgData('');
+    setEditingId(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // Edit பட்டன் கிளிக் செய்தால் ஃபார்மில் டேட்டாவை நிரப்புதல்
+  const handleEditClick = (dish) => {
+    const dishId = dish._id || dish.id;
+    setEditingId(dishId);
+    setName(dish.name || '');
+    setRate(dish.rate || '');
+    setCategory(dish.category || 'Snacks');
+    setImgData(dish.img || dish.image || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Add மற்றும் Update இரண்டையும் கையாளும் ஃபங்ஷன்
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !rate || submitting) return;
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/dishes`, {
-        method: 'POST',
+      const isEditing = Boolean(editingId);
+      const url = isEditing
+        ? `${API_BASE}/dishes/${editingId}`
+        : `${API_BASE}/dishes`;
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
@@ -70,40 +99,67 @@ export default function DishesPage({ dishes, setDishes }) {
 
       if (res.ok) {
         const savedDish = await res.json();
-        setDishes([
-          ...dishes,
-          {
-            ...savedDish,
-            id: savedDish._id || savedDish.id,
-            img: savedDish.img || savedDish.image || imgData,
-          },
-        ]);
-        setName('');
-        setRate('');
-        setImgData('');
-        if (fileInputRef.current) fileInputRef.current.value = '';
+        const normalizedDish = {
+          ...savedDish,
+          id: savedDish._id || savedDish.id || editingId,
+          _id: savedDish._id || savedDish.id || editingId,
+          img: savedDish.img || savedDish.image || imgData,
+        };
+
+        if (isEditing) {
+          setDishes(
+            dishes.map((item) =>
+              (item._id || item.id) === editingId ? normalizedDish : item
+            )
+          );
+        } else {
+          setDishes([...dishes, normalizedDish]);
+        }
+
+        resetForm();
       } else {
         const errData = await res.json().catch(() => ({}));
-        alert(`டிஷ் சேவ் ஆகவில்லை! (Status: ${res.status}) - ${errData.message || errData.error || 'Backend route/DB சரிபார்க்கவும்.'}`);
+        alert(
+          `${isEditing ? 'அப்டேட்' : 'சேவ்'} ஆகவில்லை! (Status: ${res.status}) - ${
+            errData.message || errData.error || 'Backend route சரிபார்க்கவும்.'
+          }`
+        );
       }
     } catch (err) {
-      console.error('Add dish error:', err);
-      alert(`சர்வர் கனெக்ஷன் எரர்! API URL: ${API_BASE} — Backend ரன் ஆகுதா என செக் பண்ணவும்.`);
+      console.error('Save dish error:', err);
+      alert(
+        `சர்வர் கனெக்ஷன் எரர்! API URL: ${API_BASE} — Backend ரன் ஆகுதா என செக் பண்ணவும்.`
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id) => {
+  // Delete ஃபங்ஷன் (_id மற்றும் id இரண்டையும் சப்போர்ட் செய்யும்)
+  const handleDelete = async (dish) => {
+    const dishId = dish._id || dish.id;
+    if (!dishId) {
+      alert('Dish ID கிடைக்கவில்லை! பேஜை ரீஃப்ரெஷ் செய்து பார்க்கவும்.');
+      return;
+    }
+
+    if (!window.confirm(`"${dish.name}"-ஐ டெலீட் செய்யலாமா?`)) return;
+
     try {
-      const res = await fetch(`${API_BASE}/dishes/${id}`, {
+      const res = await fetch(`${API_BASE}/dishes/${dishId}`, {
         method: 'DELETE',
       });
 
       if (res.ok) {
-        setDishes(dishes.filter((item) => item.id !== id));
+        setDishes(dishes.filter((item) => (item._id || item.id) !== dishId));
+        if (editingId === dishId) resetForm();
       } else {
-        alert('டிஷ் டெலீட் ஆகவில்லை!');
+        const errData = await res.json().catch(() => ({}));
+        alert(
+          `டிஷ் டெலீட் ஆகவில்லை! (Status: ${res.status}) - ${
+            errData.message || errData.error || 'Backend DELETE route செக் பண்ணவும்.'
+          }`
+        );
       }
     } catch (err) {
       console.error('Delete dish error:', err);
@@ -114,12 +170,16 @@ export default function DishesPage({ dishes, setDishes }) {
   return (
     <main className="main-container narrow-container">
       <div className="card">
-        <h2 className="card-heading">Add New Dish to Menu</h2>
+        <h2 className="card-heading">
+          {editingId ? 'Edit Dish' : 'Add New Dish to Menu'}
+        </h2>
         <p className="card-subtext">
-          Rates set here are locked during counter billing.
+          {editingId
+            ? 'Update dish name, rate, category, or photo below.'
+            : 'Rates set here are locked during counter billing.'}
         </p>
 
-        <form onSubmit={handleAdd} className="add-dish-form">
+        <form onSubmit={handleSubmit} className="add-dish-form">
           <input
             type="text"
             value={name}
@@ -213,9 +273,26 @@ export default function DishesPage({ dishes, setDishes }) {
             )}
           </div>
 
-          <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Saving...' : '+ Add'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button type="submit" className="btn-primary" disabled={submitting}>
+              {submitting
+                ? 'Saving...'
+                : editingId
+                ? 'Update Dish'
+                : '+ Add'}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="btn-secondary"
+                disabled={submitting}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -225,9 +302,10 @@ export default function DishesPage({ dishes, setDishes }) {
         </div>
         <div className="divide-list">
           {dishes.map((d) => {
+            const dishId = d._id || d.id;
             const dishImage = d.img || d.image;
             return (
-              <div key={d.id} className="menu-list-row">
+              <div key={dishId} className="menu-list-row">
                 <div className="menu-item-left">
                   {dishImage ? (
                     <img src={dishImage} alt={d.name} className="thumb-img" />
@@ -239,11 +317,30 @@ export default function DishesPage({ dishes, setDishes }) {
                     <span className="muted-text">{d.category}</span>
                   </div>
                 </div>
-                <div className="menu-item-right">
+                <div
+                  className="menu-item-right"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
                   <span className="dish-price">₹{d.rate}</span>
                   <button
-                    onClick={() => handleDelete(d.id)}
+                    type="button"
+                    onClick={() => handleEditClick(d)}
+                    className="btn-secondary"
+                    title="Edit Dish"
+                    style={{
+                      padding: '6px 8px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(d)}
                     className="btn-icon-danger"
+                    title="Delete Dish"
                   >
                     <Trash2 size={16} />
                   </button>
