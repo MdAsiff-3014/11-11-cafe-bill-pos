@@ -3189,8 +3189,21 @@ body,
 }
 
 /* =========================================================
-   OPTION 3: TRADING GRAPH ANIMATIONS (LINE DRAW + PULSE + TOOLTIP)
+   OPTION 3: TRADING GRAPH ANIMATIONS & ALL-DEVICE RESPONSIVE
    ========================================================= */
+.trading-svg-wrapper {
+  width: 100%;
+  overflow: hidden;
+}
+
+.trading-svg {
+  width: 100%;
+  height: auto;
+  min-height: 185px;
+  max-height: 250px;
+  display: block;
+}
+
 @keyframes drawTradingLine {
   to {
     stroke-dashoffset: 0;
@@ -3282,5 +3295,3 @@ body,
     display: none !important;
   }
 }
-
-

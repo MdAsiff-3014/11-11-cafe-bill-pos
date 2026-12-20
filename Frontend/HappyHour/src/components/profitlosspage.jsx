@@ -420,7 +420,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
           <div className="preset-btn-group">
             <button
               type="button"
-              onClick={() => setFilterMode('today')}
+              onClick={() => {
+                setFilterMode('today');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'today' ? 'active' : ''
               }`}
@@ -429,7 +432,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('month')}
+              onClick={() => {
+                setFilterMode('month');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'month' ? 'active' : ''
               }`}
@@ -438,7 +444,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('dateRange')}
+              onClick={() => {
+                setFilterMode('dateRange');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'dateRange' ? 'active' : ''
               }`}
@@ -447,7 +456,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('all')}
+              onClick={() => {
+                setFilterMode('all');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'all' ? 'active' : ''
               }`}
@@ -535,7 +547,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         </div>
       </section>
 
-      {/* ANIMATED DUAL-LINE GRAPH: INCOME VS EXPENSE (OPTION 3 COMBO) */}
+      {/* ANIMATED DUAL-LINE GRAPH: INCOME VS EXPENSE (RESPONSIVE + TOUCH & HOVER) */}
       <section className="card trading-chart-card">
         <div className="chart-header-row">
           <div className="chart-title-wrap">
@@ -568,7 +580,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
               key={pnlAnimKey}
               viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
               className="trading-svg"
-              preserveAspectRatio="none"
             >
               <defs>
                 <linearGradient id="pnlIncomeGrad" x1="0" y1="0" x2="0" y2="1">
@@ -637,7 +648,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 className="anim-line-draw-delay"
               />
 
-              {/* Data Points, Live Pulse & Hover */}
+              {/* Data Points, Live Pulse & Hover/Tap */}
               {chartGeometry.points.map((pt, i) => {
                 const isLast = i === chartGeometry.points.length - 1;
                 const delaySec = Math.min(0.2 + i * 0.12, 1.2);
@@ -648,6 +659,9 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                     style={{ animationDelay: `${delaySec}s` }}
                     onMouseEnter={() => setHoveredPt(pt)}
                     onMouseLeave={() => setHoveredPt(null)}
+                    onClick={() =>
+                      setHoveredPt(hoveredPt?.date === pt.date ? null : pt)
+                    }
                   >
                     {isLast && (
                       <circle
@@ -692,7 +706,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 );
               })}
 
-              {/* Interactive Floating Hover Tooltip */}
+              {/* Interactive Floating Hover / Tap Tooltip */}
               {hoveredPt && (
                 <g
                   transform={`translate(${Math.min(

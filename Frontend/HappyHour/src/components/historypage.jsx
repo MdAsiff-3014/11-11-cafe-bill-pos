@@ -200,7 +200,7 @@ export default function HistoryPage({ sales }) {
             <IndianRupee size={22} />
           </div>
           <div>
-            <span className="small-label">TODAY'S REVENUE ({todayISO})</span>
+            <span className="small-label">TODAY&apos;S REVENUE ({todayISO})</span>
             <p className="highlight-amount emerald">
               ₹{todayRevenue.toFixed(2)}
             </p>
@@ -226,7 +226,7 @@ export default function HistoryPage({ sales }) {
           <div className="filter-title-box">
             <Filter size={18} className="indigo-icon" />
             <div>
-              <h2 className="card-heading">Sales Analytics & History</h2>
+              <h2 className="card-heading">Sales Analytics &amp; History</h2>
               <p className="muted-text">
                 Showing: <strong>{getActiveFilterLabel()}</strong>
               </p>
@@ -236,7 +236,10 @@ export default function HistoryPage({ sales }) {
           <div className="preset-btn-group">
             <button
               type="button"
-              onClick={() => setFilterMode('today')}
+              onClick={() => {
+                setFilterMode('today');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'today' ? 'active' : ''
               }`}
@@ -245,7 +248,10 @@ export default function HistoryPage({ sales }) {
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('month')}
+              onClick={() => {
+                setFilterMode('month');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'month' ? 'active' : ''
               }`}
@@ -254,7 +260,10 @@ export default function HistoryPage({ sales }) {
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('dateRange')}
+              onClick={() => {
+                setFilterMode('dateRange');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'dateRange' ? 'active' : ''
               }`}
@@ -263,7 +272,10 @@ export default function HistoryPage({ sales }) {
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('all')}
+              onClick={() => {
+                setFilterMode('all');
+                setHoveredPt(null);
+              }}
               className={`filter-pill-btn ${
                 filterMode === 'all' ? 'active' : ''
               }`}
@@ -277,7 +289,7 @@ export default function HistoryPage({ sales }) {
         {filterMode === 'month' && (
           <div className="filter-inputs-bar">
             <div className="filter-input-group">
-              <label className="small-label">SELECT MONTH & YEAR</label>
+              <label className="small-label">SELECT MONTH &amp; YEAR</label>
               <input
                 type="month"
                 value={selectedMonth}
@@ -312,7 +324,7 @@ export default function HistoryPage({ sales }) {
         )}
       </section>
 
-      {/* ANIMATED TRADING-STYLE SALES TREND CHART (OPTION 3 COMBO) */}
+      {/* ANIMATED TRADING-STYLE SALES TREND CHART (RESPONSIVE + TOUCH & HOVER) */}
       <section className="card trading-chart-card">
         <div className="chart-header-row">
           <div className="chart-title-wrap">
@@ -342,7 +354,6 @@ export default function HistoryPage({ sales }) {
               key={chartAnimKey}
               viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
               className="trading-svg"
-              preserveAspectRatio="none"
             >
               <defs>
                 <linearGradient id="tradingAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -402,7 +413,7 @@ export default function HistoryPage({ sales }) {
                 className="anim-line-draw"
               />
 
-              {/* Data Points, Live Pulse & Interactive Hover */}
+              {/* Data Points, Live Pulse & Hover/Tap */}
               {chartGeometry.points.map((pt, i) => {
                 const isLast = i === chartGeometry.points.length - 1;
                 const delaySec = Math.min(0.2 + i * 0.12, 1.2);
@@ -413,6 +424,9 @@ export default function HistoryPage({ sales }) {
                     style={{ animationDelay: `${delaySec}s` }}
                     onMouseEnter={() => setHoveredPt(pt)}
                     onMouseLeave={() => setHoveredPt(null)}
+                    onClick={() =>
+                      setHoveredPt(hoveredPt?.date === pt.date ? null : pt)
+                    }
                   >
                     {isLast && (
                       <circle
@@ -458,7 +472,7 @@ export default function HistoryPage({ sales }) {
                 );
               })}
 
-              {/* Interactive Floating Hover Tooltip */}
+              {/* Interactive Floating Hover / Tap Tooltip */}
               {hoveredPt && (
                 <g
                   transform={`translate(${Math.min(
@@ -560,7 +574,7 @@ export default function HistoryPage({ sales }) {
             <Calendar size={36} className="muted-icon" />
             <p className="bold-text">No sales found for this selection</p>
             <p className="muted-text">
-              Try choosing another date, month, or click "All History".
+              Try choosing another date, month, or click &quot;All History&quot;.
             </p>
           </div>
         ) : (
@@ -570,7 +584,7 @@ export default function HistoryPage({ sales }) {
                 <thead>
                   <tr>
                     <th>Bill #</th>
-                    <th>Date & Time</th>
+                    <th>Date &amp; Time</th>
                     <th>Customer</th>
                     <th>Phone</th>
                     <th>Type</th>
