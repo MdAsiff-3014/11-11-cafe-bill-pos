@@ -18,7 +18,6 @@ export default function Navbar({
   onProtectedNav,
   onLock,
   ownerProfile,
-  isOwnerUnlocked = false,
 }) {
   const [now, setNow] = useState(() => new Date());
 
@@ -42,21 +41,30 @@ export default function Navbar({
     hour12: true,
   });
 
-  // Admin உள்ளே இருக்கும்போது காட்டும் பச்சை நிற ஸ்டைல்
-  const adminGreenBtnStyle = isOwnerUnlocked
+  // Admin பேஜுக்கு உள்ளே இருக்கும்போது மட்டும் true; வெளியே போனால் உடனே false (Normal)
+  const isAdminActive = page === 'admin';
+
+  // Admin உள்ளே இருக்கும்போது பச்சை நிறம், வெளியே வந்தால் நார்மல்
+  const adminBtnStyle = isAdminActive
     ? {
         backgroundColor: '#ecfdf5',
         border: '1.5px solid #10b981',
-        boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.12)',
+        boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.14)',
+        transition: 'all 0.25s ease',
       }
-    : {};
+    : {
+        transition: 'all 0.25s ease',
+      };
 
-  const adminGreenIconStyle = isOwnerUnlocked
+  const adminIconStyle = isAdminActive
     ? {
         backgroundColor: '#10b981',
         color: '#ffffff',
+        transition: 'all 0.25s ease',
       }
-    : {};
+    : {
+        transition: 'all 0.25s ease',
+      };
 
   return (
     <>
@@ -116,35 +124,55 @@ export default function Navbar({
               </span>
             </div>
 
-            {/* Owner Admin Profile Avatar Button */}
+            {/* Owner Admin Toggle Button: Left-to-Right Icon Swap & Green Active Mode */}
             <button
               onClick={() => onProtectedNav('admin')}
-              className={`owner-avatar-btn ${page === 'admin' ? 'active' : ''}`}
-              style={adminGreenBtnStyle}
+              className={`owner-avatar-btn ${isAdminActive ? 'active' : ''}`}
+              style={adminBtnStyle}
               title={
-                isOwnerUnlocked
-                  ? 'Owner Mode Active (Unlocked)'
-                  : 'Owner Admin Settings'
+                isAdminActive
+                  ? 'Admin Panel Active'
+                  : 'Open Owner Admin Settings'
               }
             >
-              <div className="owner-avatar-circle" style={adminGreenIconStyle}>
-                {ownerProfile?.photo ? (
-                  <img
-                    src={ownerProfile.photo}
-                    alt="Owner"
-                    className="owner-avatar-img"
-                  />
-                ) : (
-                  <User size={16} />
-                )}
-              </div>
-              <span className="hide-mobile">
-                {ownerProfile?.name || 'Admin'}
-              </span>
-              {isOwnerUnlocked ? (
-                <Unlock size={12} style={{ color: '#059669' }} />
+              {!isAdminActive ? (
+                <>
+                  {/* 1. வெளியே இருக்கும்போது (Normal): [User Icon] [Name] [Lock] */}
+                  <div className="owner-avatar-circle" style={adminIconStyle}>
+                    {ownerProfile?.photo ? (
+                      <img
+                        src={ownerProfile.photo}
+                        alt="Owner"
+                        className="owner-avatar-img"
+                      />
+                    ) : (
+                      <User size={16} />
+                    )}
+                  </div>
+                  <span className="hide-mobile">
+                    {ownerProfile?.name || 'Admin'}
+                  </span>
+                  <Lock size={11} className="lock-icon" />
+                </>
               ) : (
-                <Lock size={11} className="lock-icon" />
+                <>
+                  {/* 2. உள்ளே இருக்கும்போது (Green Active): [Unlock] [Name] [User Icon Right Side] */}
+                  <Unlock size={12} style={{ color: '#059669' }} />
+                  <span className="hide-mobile">
+                    {ownerProfile?.name || 'Admin'}
+                  </span>
+                  <div className="owner-avatar-circle" style={adminIconStyle}>
+                    {ownerProfile?.photo ? (
+                      <img
+                        src={ownerProfile.photo}
+                        alt="Owner"
+                        className="owner-avatar-img"
+                      />
+                    ) : (
+                      <User size={16} />
+                    )}
+                  </div>
+                </>
               )}
             </button>
 
@@ -188,9 +216,9 @@ export default function Navbar({
         </button>
         <button
           onClick={() => onProtectedNav('admin')}
-          className={`mobile-nav-btn ${page === 'admin' ? 'active' : ''}`}
+          className={`mobile-nav-btn ${isAdminActive ? 'active' : ''}`}
           style={
-            isOwnerUnlocked
+            isAdminActive
               ? {
                   backgroundColor: '#ecfdf5',
                   borderRadius: '10px',
@@ -200,7 +228,7 @@ export default function Navbar({
         >
           <User
             size={20}
-            style={isOwnerUnlocked ? { color: '#10b981' } : {}}
+            style={isAdminActive ? { color: '#10b981' } : {}}
           />
           <span>Admin</span>
         </button>
