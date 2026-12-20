@@ -1,9 +1,17 @@
 import React, { useState, useRef } from 'react';
 import { Trash2, Pencil, ImagePlus, X } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const DEFAULT_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
-export default function DishesPage({ dishes, setDishes }) {
+export default function DishesPage({
+  dishes = [],
+  setDishes,
+  apiBase,
+  accessPassword,
+}) {
+  const API_BASE = apiBase || import.meta.env.VITE_API_URL || DEFAULT_API;
+  const safeDishes = Array.isArray(dishes) ? dishes : [];
+
   const [name, setName] = useState('');
   const [rate, setRate] = useState('');
   const [category, setCategory] = useState('Snacks');
@@ -12,7 +20,13 @@ export default function DishesPage({ dishes, setDishes }) {
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
 
-  // போட்டோவை 300x300 சைஸுக்கு சுருக்கி (Compress) Base64 ஆக மாற்றுதல்
+  const getHeaders = (includeJson = true) => {
+    const headers = {};
+    if (includeJson) headers['Content-Type'] = 'application/json';
+    if (accessPassword) headers['x-access-password'] = accessPassword;
+    return headers;
+  };
+
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -51,7 +65,6 @@ export default function DishesPage({ dishes, setDishes }) {
     reader.readAsDataURL(file);
   };
 
-  // ஃபார்மை கிளியர் செய்யும் ஃபங்ஷன்
   const resetForm = () => {
     setName('');
     setRate('');
@@ -61,7 +74,6 @@ export default function DishesPage({ dishes, setDishes }) {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  // Edit பட்டன் கிளிக் செய்தால் ஃபார்மில் டேட்டாவை நிரப்புதல்
   const handleEditClick = (dish) => {
     const dishId = dish._id || dish.id;
     setEditingId(dishId);
@@ -72,7 +84,6 @@ export default function DishesPage({ dishes, setDishes }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Add மற்றும் Update இரண்டையும் கையாளும் ஃபங்ஷன்
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !rate || submitting) return;
@@ -87,7 +98,7 @@ export default function DishesPage({ dishes, setDishes }) {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getHeaders(true),
         body: JSON.stringify({
           name: name.trim(),
           rate: Number(rate),
@@ -106,14 +117,16 @@ export default function DishesPage({ dishes, setDishes }) {
           img: savedDish.img || savedDish.image || imgData,
         };
 
-        if (isEditing) {
-          setDishes(
-            dishes.map((item) =>
-              (item._id || item.id) === editingId ? normalizedDish : item
-            )
-          );
-        } else {
-          setDishes([...dishes, normalizedDish]);
+        if (setDishes) {
+          if (isEditing) {
+            setDishes(
+              safeDishes.map((item) =>
+                (item._id || item.id) === editingId ? normalizedDish : item
+              )
+            );
+          } else {
+            setDishes([...safeDishes, normalizedDish]);
+          }
         }
 
         resetForm();
@@ -135,7 +148,6 @@ export default function DishesPage({ dishes, setDishes }) {
     }
   };
 
-  // Delete ஃபங்ஷன் (_id மற்றும் id இரண்டையும் சப்போர்ட் செய்யும்)
   const handleDelete = async (dish) => {
     const dishId = dish._id || dish.id;
     if (!dishId) {
@@ -148,10 +160,15 @@ export default function DishesPage({ dishes, setDishes }) {
     try {
       const res = await fetch(`${API_BASE}/dishes/${dishId}`, {
         method: 'DELETE',
+        headers: getHeaders(false),
       });
 
       if (res.ok) {
-        setDishes(dishes.filter((item) => (item._id || item.id) !== dishId));
+        if (setDishes) {
+          setDishes(
+            safeDishes.filter((item) => (item._id || item.id) !== dishId)
+          );
+        }
         if (editingId === dishId) resetForm();
       } else {
         const errData = await res.json().catch(() => ({}));
@@ -204,7 +221,6 @@ export default function DishesPage({ dishes, setDishes }) {
             <option>Main Course</option>
           </select>
 
-          {/* PHOTO UPLOAD BUTTON & PREVIEW */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <input
               ref={fileInputRef}
@@ -298,10 +314,10 @@ export default function DishesPage({ dishes, setDishes }) {
 
       <div className="card no-padding">
         <div className="table-header-bar">
-          <h3>Active Menu ({dishes.length})</h3>
+          <h3>Active Menu ({safeDishes.length})</h3>
         </div>
         <div className="divide-list">
-          {dishes.map((d) => {
+          {safeDishes.map((d) => {
             const dishId = d._id || d.id;
             const dishImage = d.img || d.image;
             return (
@@ -310,7 +326,9 @@ export default function DishesPage({ dishes, setDishes }) {
                   {dishImage ? (
                     <img src={dishImage} alt={d.name} className="thumb-img" />
                   ) : (
-                    <div className="thumb-placeholder">{d.name.charAt(0)}</div>
+                    <div className="thumb-placeholder">
+                      {d.name ? d.name.charAt(0) : '?'}
+                    </div>
                   )}
                   <div>
                     <p className="dish-name">{d.name}</p>

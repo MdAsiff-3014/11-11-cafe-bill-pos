@@ -1,369 +1,296 @@
-import React, { useState, useRef } from 'react';
-import { Trash2, Pencil, ImagePlus, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import './App.css';
+import Login from './components/login';
+import Navbar from './components/navbar';
+import BillingPage from './components/billingpage';
+import DishesPage from './components/dishespages';
+import HistoryPage from './components/historypage';
+import ProfitLossPage from './components/profitlosspage';
+import AdminPage from './components/adminpage';
+import OwnerModal from './components/ownermodel';
+import DualReceiptModal from './components/dualreceiptmodal';
 
-const DEFAULT_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
+const API_BASE = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
-export default function DishesPage({
-  dishes,
-  setDishes,
-  apiBase,
-  accessPassword,
-}) {
-  const API_BASE = apiBase || import.meta.env.VITE_API_URL || DEFAULT_API;
+export default function App() {
+  const [page, setPage] = useState(() => {
+    return localStorage.getItem('happyHomeStaffAuth') === 'true'
+      ? 'billing'
+      : 'login';
+  });
 
-  const [name, setName] = useState('');
-  const [rate, setRate] = useState('');
-  const [category, setCategory] = useState('Snacks');
-  const [imgData, setImgData] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const fileInputRef = useRef(null);
+  const [dishes, setDishes] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [billNumber, setBillNumber] = useState(1);
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const getHeaders = (includeJson = true) => {
-    const headers = {};
-    if (includeJson) headers['Content-Type'] = 'application/json';
-    if (accessPassword) headers['x-access-password'] = accessPassword;
-    return headers;
-  };
+  const [ownerModalTarget, setOwnerModalTarget] = useState(null);
+  const [dualReceiptData, setDualReceiptData] = useState(null);
+  const [accessPassword, setAccessPassword] = useState('');
 
-  // போட்டோவை 300x300 சைஸுக்கு சுருக்கி (Compress) Base64 ஆக மாற்றுதல்
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_SIZE = 300;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_SIZE) {
-            height *= MAX_SIZE / width;
-            width = MAX_SIZE;
-          }
-        } else {
-          if (height > MAX_SIZE) {
-            width *= MAX_SIZE / height;
-            height = MAX_SIZE;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
-        setImgData(compressedBase64);
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const resetForm = () => {
-    setName('');
-    setRate('');
-    setCategory('Snacks');
-    setImgData('');
-    setEditingId(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  // Edit பட்டன் கிளிக் செய்தால் ஃபார்மில் டேட்டாவை நிரப்புதல்
-  const handleEditClick = (dish) => {
-    const dishId = dish._id || dish.id;
-    setEditingId(dishId);
-    setName(dish.name || '');
-    setRate(dish.rate || '');
-    setCategory(dish.category || 'Snacks');
-    setImgData(dish.img || dish.image || '');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Add மற்றும் Update இரண்டையும் கையாளும் ஃபங்ஷன்
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!name.trim() || !rate || submitting) return;
-
-    setSubmitting(true);
+  // Owner Profile (Navbar Avatar & Admin Page-க்காக)
+  const [ownerProfile, setOwnerProfile] = useState(() => {
     try {
-      const isEditing = Boolean(editingId);
-      const url = isEditing
-        ? `${API_BASE}/dishes/${editingId}`
-        : `${API_BASE}/dishes`;
-      const method = isEditing ? 'PUT' : 'POST';
+      const saved = localStorage.getItem('happyHourOwnerProfile');
+      return saved ? JSON.parse(saved) : { name: 'Admin', photo: '' };
+    } catch {
+      return { name: 'Admin', photo: '' };
+    }
+  });
 
-      const res = await fetch(url, {
-        method,
-        headers: getHeaders(true),
-        body: JSON.stringify({
-          name: name.trim(),
-          rate: Number(rate),
-          category,
-          img: imgData,
-          image: imgData,
-        }),
-      });
+  // Backend-லிருந்து Dishes, Sales மற்றும் Owner Public Profile எடுத்தல்
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      try {
+        const headers = accessPassword
+          ? { 'x-access-password': accessPassword }
+          : {};
+        const [dishesRes, salesRes, profileRes] = await Promise.all([
+          fetch(`${API_BASE}/dishes`),
+          fetch(`${API_BASE}/sales`, { headers }),
+          fetch(`${API_BASE}/auth/owner-profile`).catch(() => null),
+        ]);
 
-      if (res.ok) {
-        const savedDish = await res.json();
-        const normalizedDish = {
-          ...savedDish,
-          id: savedDish._id || savedDish.id || editingId,
-          _id: savedDish._id || savedDish.id || editingId,
-          img: savedDish.img || savedDish.image || imgData,
-        };
-
-        if (isEditing) {
+        if (dishesRes.ok) {
+          const dishesData = await dishesRes.json();
           setDishes(
-            dishes.map((item) =>
-              (item._id || item.id) === editingId ? normalizedDish : item
-            )
+            Array.isArray(dishesData)
+              ? dishesData.map((d) => ({ ...d, id: d._id || d.id }))
+              : []
           );
-        } else {
-          setDishes([...dishes, normalizedDish]);
         }
 
-        resetForm();
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        alert(
-          `${isEditing ? 'அப்டேட்' : 'சேவ்'} ஆகவில்லை! (Status: ${res.status}) - ${
-            errData.message || errData.error || 'Backend route சரிபார்க்கவும்.'
-          }`
+        if (salesRes.ok) {
+          const salesData = await salesRes.json();
+          const formattedSales = Array.isArray(salesData)
+            ? salesData.map((s) => ({
+                ...s,
+                id: s.billNumber || s.id || s._id,
+              }))
+            : [];
+          setSales(formattedSales);
+
+          const maxBill = formattedSales.reduce(
+            (max, s) =>
+              typeof s.billNumber === 'number' && s.billNumber > max
+                ? s.billNumber
+                : max,
+            0
+          );
+          setBillNumber(maxBill + 1);
+        }
+
+        if (profileRes && profileRes.ok) {
+          const pData = await profileRes.json();
+          if (pData && (pData.ownerName || pData.ownerPhoto)) {
+            const freshProfile = {
+              name: pData.ownerName || 'Admin',
+              email: pData.ownerEmail || '',
+              phone: pData.ownerPhone || '',
+              photo: pData.ownerPhoto || '',
+            };
+            setOwnerProfile(freshProfile);
+            localStorage.setItem(
+              'happyHourOwnerProfile',
+              JSON.stringify(freshProfile)
+            );
+          }
+        }
+      } catch (err) {
+        console.error('Backend API fetch error:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInitialData();
+  }, [accessPassword]);
+
+  const addToCart = (dish) => {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.id === dish.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.id === dish.id ? { ...i, qty: i.qty + 1 } : i
         );
       }
-    } catch (err) {
-      console.error('Save dish error:', err);
-      alert(
-        `சர்வர் கனெக்ஷன் எரர்! API URL: ${API_BASE} — Backend ரன் ஆகுதா என செக் பண்ணவும்.`
-      );
-    } finally {
-      setSubmitting(false);
-    }
+      return [...prev, { ...dish, qty: 1 }];
+    });
   };
 
-  // Delete ஃபங்ஷன்
-  const handleDelete = async (dish) => {
-    const dishId = dish._id || dish.id;
-    if (!dishId) {
-      alert('Dish ID கிடைக்கவில்லை! பேஜை ரீஃப்ரெஷ் செய்து பார்க்கவும்.');
-      return;
-    }
+  const updateQty = (id, delta) => {
+    setCart((prev) =>
+      prev
+        .map((i) =>
+          i.id === id ? { ...i, qty: Math.max(0, i.qty + delta) } : i
+        )
+        .filter((i) => i.qty > 0)
+    );
+  };
 
-    if (!window.confirm(`"${dish.name}"-ஐ டெலீட் செய்யலாமா?`)) return;
+  const handleGenerateBills = async ({
+    customerName,
+    customerPhone,
+    orderType,
+    packingCharge,
+    paymentType,
+    subtotal,
+    total,
+  }) => {
+    const now = new Date();
+    const isoDate = now.toISOString().split('T')[0];
+    const dateStr = now.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    const timeStr = now.toTimeString().slice(0, 5);
+
+    const newSalePayload = {
+      billNumber,
+      isoDate,
+      date: dateStr,
+      time: timeStr,
+      customer: customerName,
+      customerPhone: customerPhone || '',
+      orderType,
+      packingCharge,
+      payment: paymentType,
+      items: cart.map((c) => ({
+        name: c.name,
+        qty: c.qty,
+        rate: c.rate,
+        image: c.image || c.img || '',
+      })),
+      subtotal,
+      total,
+    };
 
     try {
-      const res = await fetch(`${API_BASE}/dishes/${dishId}`, {
-        method: 'DELETE',
-        headers: getHeaders(false),
+      const res = await fetch(`${API_BASE}/sales`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSalePayload),
       });
 
       if (res.ok) {
-        setDishes(dishes.filter((item) => (item._id || item.id) !== dishId));
-        if (editingId === dishId) resetForm();
+        const savedSale = await res.json();
+        const displaySale = {
+          ...savedSale,
+          customerPhone: savedSale.customerPhone || customerPhone || '',
+          id: savedSale.billNumber || billNumber,
+        };
+        setSales((prev) => [displaySale, ...prev]);
+        setDualReceiptData(displaySale);
+        setBillNumber((prev) => prev + 1);
+        setCart([]);
       } else {
-        const errData = await res.json().catch(() => ({}));
-        alert(
-          `டிஷ் டெலீட் ஆகவில்லை! (Status: ${res.status}) - ${
-            errData.message || errData.error || 'Backend DELETE route செக் பண்ணவும்.'
-          }`
-        );
+        alert('பில் சேவ் ஆகவில்லை! Backend சர்வர் ஓடுதா என்று பார்க்கவும்.');
       }
     } catch (err) {
-      console.error('Delete dish error:', err);
-      alert('சர்வர் கனெக்ஷன் எரர்!');
+      console.error('Save bill error:', err);
+      alert('சர்வர் கனெக்ஷன் எரர்! Backend ரன் ஆகுதா என செக் பண்ணவும்.');
     }
   };
+
+  const handleLoginSuccess = () => {
+    localStorage.setItem('happyHomeStaffAuth', 'true');
+    setPage('billing');
+  };
+
+  const handleLock = () => {
+    localStorage.removeItem('happyHomeStaffAuth');
+    setAccessPassword('');
+    setPage('login');
+  };
+
+  if (page === 'login') {
+    return <Login onLoginSuccess={handleLoginSuccess} apiBase={API_BASE} />;
+  }
 
   return (
-    <main className="main-container narrow-container">
-      <div className="card">
-        <h2 className="card-heading">
-          {editingId ? 'Edit Dish' : 'Add New Dish to Menu'}
-        </h2>
-        <p className="card-subtext">
-          {editingId
-            ? 'Update dish name, rate, category, or photo below.'
-            : 'Rates set here are locked during counter billing.'}
-        </p>
+    <div className="app-shell">
+      <Navbar
+        page={page}
+        setPage={setPage}
+        onProtectedNav={(target) => setOwnerModalTarget(target)}
+        onLock={handleLock}
+        ownerProfile={ownerProfile}
+      />
 
-        <form onSubmit={handleSubmit} className="add-dish-form">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Dish Name (e.g. Paneer Tikka)"
-            className="input-field"
-          />
-          <input
-            type="number"
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-            placeholder="Rate (₹)"
-            className="input-field"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="input-field"
-          >
-            <option>Snacks</option>
-            <option>Beverages</option>
-            <option>Main Course</option>
-          </select>
-
-          {/* PHOTO UPLOAD BUTTON & PREVIEW */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              style={{ display: 'none' }}
-              id="dish-photo-upload"
+      {loading ? (
+        <div style={{ padding: '2rem', textAlign: 'center' }}>
+          டேட்டா லோட் ஆகிறது...
+        </div>
+      ) : (
+        <>
+          {page === 'billing' && (
+            <BillingPage
+              dishes={dishes}
+              cart={cart}
+              addToCart={addToCart}
+              updateQty={updateQty}
+              clearCart={() => setCart([])}
+              billNumber={billNumber}
+              onGenerateBills={handleGenerateBills}
             />
-            <label
-              htmlFor="dish-photo-upload"
-              className="btn-secondary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                padding: '0.55rem 0.85rem',
-                fontSize: '0.85rem',
-                whiteSpace: 'nowrap',
+          )}
+
+          {page === 'dishes' && (
+            <DishesPage
+              dishes={dishes}
+              setDishes={setDishes}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
+          )}
+
+          {page === 'history' && (
+            <HistoryPage
+              sales={sales}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
+          )}
+
+          {page === 'profit-loss' && (
+            <ProfitLossPage
+              sales={sales}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+            />
+          )}
+
+          {page === 'admin' && (
+            <AdminPage
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
+              ownerProfile={ownerProfile}
+              onProfileUpdated={(updatedProf, newOwnerPass) => {
+                setOwnerProfile(updatedProf);
+                if (newOwnerPass) setAccessPassword(newOwnerPass);
               }}
-            >
-              <ImagePlus size={16} />
-              {imgData ? 'Change Photo' : 'Add Photo'}
-            </label>
+            />
+          )}
+        </>
+      )}
 
-            {imgData && (
-              <div style={{ position: 'relative', display: 'inline-block' }}>
-                <img
-                  src={imgData}
-                  alt="Preview"
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '6px',
-                    objectFit: 'cover',
-                    border: '1px solid #cbd5e1',
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImgData('');
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                  style={{
-                    position: 'absolute',
-                    top: '-6px',
-                    right: '-6px',
-                    background: '#ef4444',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '50%',
-                    width: '16px',
-                    height: '16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  <X size={10} />
-                </button>
-              </div>
-            )}
-          </div>
+      <OwnerModal
+        target={ownerModalTarget}
+        apiBase={API_BASE}
+        onSuccess={(unlockedPage, verifiedPass) => {
+          if (verifiedPass) setAccessPassword(verifiedPass);
+          setPage(unlockedPage);
+          setOwnerModalTarget(null);
+        }}
+        onClose={() => setOwnerModalTarget(null)}
+      />
 
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting
-                ? 'Saving...'
-                : editingId
-                ? 'Update Dish'
-                : '+ Add'}
-            </button>
-
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="btn-secondary"
-                disabled={submitting}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-      </div>
-
-      <div className="card no-padding">
-        <div className="table-header-bar">
-          <h3>Active Menu ({dishes.length})</h3>
-        </div>
-        <div className="divide-list">
-          {dishes.map((d) => {
-            const dishId = d._id || d.id;
-            const dishImage = d.img || d.image;
-            return (
-              <div key={dishId} className="menu-list-row">
-                <div className="menu-item-left">
-                  {dishImage ? (
-                    <img src={dishImage} alt={d.name} className="thumb-img" />
-                  ) : (
-                    <div className="thumb-placeholder">{d.name.charAt(0)}</div>
-                  )}
-                  <div>
-                    <p className="dish-name">{d.name}</p>
-                    <span className="muted-text">{d.category}</span>
-                  </div>
-                </div>
-                <div
-                  className="menu-item-right"
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                  <span className="dish-price">₹{d.rate}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleEditClick(d)}
-                    className="btn-secondary"
-                    title="Edit Dish"
-                    style={{
-                      padding: '6px 8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(d)}
-                    className="btn-icon-danger"
-                    title="Delete Dish"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </main>
+      <DualReceiptModal
+        receipt={dualReceiptData}
+        onClose={() => setDualReceiptData(null)}
+      />
+    </div>
   );
 }
