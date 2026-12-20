@@ -217,6 +217,7 @@ export default function App() {
         onProtectedNav={(target) => setOwnerModalTarget(target)}
         onLock={handleLock}
         ownerProfile={ownerProfile}
+        isOwnerUnlocked={Boolean(accessPassword)}
       />
 
       {loading ? (

@@ -7,6 +7,7 @@ import {
   TrendingUp,
   User,
   Lock,
+  Unlock,
   LogOut,
   Clock,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ export default function Navbar({
   onProtectedNav,
   onLock,
   ownerProfile,
+  isOwnerUnlocked = false,
 }) {
   const [now, setNow] = useState(() => new Date());
 
@@ -39,6 +41,22 @@ export default function Navbar({
     second: '2-digit',
     hour12: true,
   });
+
+  // Admin உள்ளே இருக்கும்போது காட்டும் பச்சை நிற ஸ்டைல்
+  const adminGreenBtnStyle = isOwnerUnlocked
+    ? {
+        backgroundColor: '#ecfdf5',
+        border: '1.5px solid #10b981',
+        boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.12)',
+      }
+    : {};
+
+  const adminGreenIconStyle = isOwnerUnlocked
+    ? {
+        backgroundColor: '#10b981',
+        color: '#ffffff',
+      }
+    : {};
 
   return (
     <>
@@ -102,9 +120,14 @@ export default function Navbar({
             <button
               onClick={() => onProtectedNav('admin')}
               className={`owner-avatar-btn ${page === 'admin' ? 'active' : ''}`}
-              title="Owner Admin Settings"
+              style={adminGreenBtnStyle}
+              title={
+                isOwnerUnlocked
+                  ? 'Owner Mode Active (Unlocked)'
+                  : 'Owner Admin Settings'
+              }
             >
-              <div className="owner-avatar-circle">
+              <div className="owner-avatar-circle" style={adminGreenIconStyle}>
                 {ownerProfile?.photo ? (
                   <img
                     src={ownerProfile.photo}
@@ -118,7 +141,11 @@ export default function Navbar({
               <span className="hide-mobile">
                 {ownerProfile?.name || 'Admin'}
               </span>
-              <Lock size={11} className="lock-icon" />
+              {isOwnerUnlocked ? (
+                <Unlock size={12} style={{ color: '#059669' }} />
+              ) : (
+                <Lock size={11} className="lock-icon" />
+              )}
             </button>
 
             <button onClick={onLock} className="btn-lock" title="Lock / Logout">
@@ -162,8 +189,19 @@ export default function Navbar({
         <button
           onClick={() => onProtectedNav('admin')}
           className={`mobile-nav-btn ${page === 'admin' ? 'active' : ''}`}
+          style={
+            isOwnerUnlocked
+              ? {
+                  backgroundColor: '#ecfdf5',
+                  borderRadius: '10px',
+                }
+              : {}
+          }
         >
-          <User size={20} />
+          <User
+            size={20}
+            style={isOwnerUnlocked ? { color: '#10b981' } : {}}
+          />
           <span>Admin</span>
         </button>
       </nav>
