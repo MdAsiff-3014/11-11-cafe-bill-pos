@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
 // POST /api/dishes -> புது டிஷ் ஆட் பண்ண
 router.post('/', async (req, res) => {
   try {
-    const { name, rate, category, img, image } = req.body;
+    const { name, rate, category, img, image, inStock } = req.body;
     const finalImg = img || image || '';
     const newDish = new Dish({
       name,
@@ -23,6 +23,7 @@ router.post('/', async (req, res) => {
       category,
       img: finalImg,
       image: finalImg,
+      inStock: inStock !== undefined ? inStock : true,
     });
     const savedDish = await newDish.save();
     res.status(201).json(savedDish);
@@ -34,10 +35,14 @@ router.post('/', async (req, res) => {
 // PUT /api/dishes/:id -> இருக்கும் டிஷ்யை எடிட்/அப்டேட் பண்ண
 router.put('/:id', async (req, res) => {
   try {
-    const { name, rate, category, img, image } = req.body;
+    const { name, rate, category, img, image, inStock } = req.body;
     const finalImg = img !== undefined ? img : image;
 
-    const updateFields = { name, rate, category };
+    const updateFields = {};
+    if (name !== undefined) updateFields.name = name;
+    if (rate !== undefined) updateFields.rate = rate;
+    if (category !== undefined) updateFields.category = category;
+    if (inStock !== undefined) updateFields.inStock = inStock;
     if (finalImg !== undefined) {
       updateFields.img = finalImg;
       updateFields.image = finalImg;
@@ -53,6 +58,22 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Dish not found' });
     }
 
+    res.json(updatedDish);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// PATCH /api/dishes/:id/stock -> Out of Stock / In Stock சுவிட்ச் மாற்ற
+router.patch('/:id/stock', async (req, res) => {
+  try {
+    const dish = await Dish.findById(req.params.id);
+    if (!dish) {
+      return res.status(404).json({ error: 'Dish not found' });
+    }
+
+    dish.inStock = req.body.inStock !== undefined ? req.body.inStock : !dish.inStock;
+    const updatedDish = await dish.save();
     res.json(updatedDish);
   } catch (err) {
     res.status(400).json({ error: err.message });

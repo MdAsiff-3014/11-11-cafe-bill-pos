@@ -18,6 +18,7 @@ export default function DishesPage({
   const [imgData, setImgData] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
   const fileInputRef = useRef(null);
 
   const getHeaders = (includeJson = true) => {
@@ -84,6 +85,43 @@ export default function DishesPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleToggleStock = async (dish) => {
+    const dishId = dish._id || dish.id;
+    if (!dishId || togglingId === dishId) return;
+
+    const currentStock = dish.inStock !== false;
+    const nextStock = !currentStock;
+
+    setTogglingId(dishId);
+    try {
+      const res = await fetch(`${API_BASE}/dishes/${dishId}/stock`, {
+        method: 'PATCH',
+        headers: getHeaders(true),
+        body: JSON.stringify({ inStock: nextStock }),
+      });
+
+      if (res.ok) {
+        const updatedDish = await res.json();
+        if (setDishes) {
+          setDishes(
+            safeDishes.map((item) =>
+              (item._id || item.id) === dishId
+                ? { ...item, ...updatedDish, inStock: updatedDish.inStock }
+                : item
+            )
+          );
+        }
+      } else {
+        alert('ஸ்டாக் நிலையை மாற்ற முடியவில்லை! Backend அப்டேட் ஆகியிருக்கானு செக் பண்ணவும்.');
+      }
+    } catch (err) {
+      console.error('Toggle stock error:', err);
+      alert('சர்வர் கனெக்ஷன் எரர்!');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !rate || submitting) return;
@@ -115,6 +153,7 @@ export default function DishesPage({
           id: savedDish._id || savedDish.id || editingId,
           _id: savedDish._id || savedDish.id || editingId,
           img: savedDish.img || savedDish.image || imgData,
+          inStock: savedDish.inStock !== false,
         };
 
         if (setDishes) {
@@ -320,8 +359,14 @@ export default function DishesPage({
           {safeDishes.map((d) => {
             const dishId = d._id || d.id;
             const dishImage = d.img || d.image;
+            const isAvailable = d.inStock !== false;
+
             return (
-              <div key={dishId} className="menu-list-row">
+              <div
+                key={dishId}
+                className="menu-list-row"
+                style={{ opacity: isAvailable ? 1 : 0.65 }}
+              >
                 <div className="menu-item-left">
                   {dishImage ? (
                     <img src={dishImage} alt={d.name} className="thumb-img" />
@@ -331,14 +376,54 @@ export default function DishesPage({
                     </div>
                   )}
                   <div>
-                    <p className="dish-name">{d.name}</p>
+                    <p
+                      className="dish-name"
+                      style={{
+                        textDecoration: isAvailable ? 'none' : 'line-through',
+                      }}
+                    >
+                      {d.name}
+                    </p>
                     <span className="muted-text">{d.category}</span>
                   </div>
                 </div>
                 <div
                   className="menu-item-right"
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    flexWrap: 'wrap',
+                    justifyContent: 'flex-end',
+                  }}
                 >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStock(d)}
+                    disabled={togglingId === dishId}
+                    title={
+                      isAvailable
+                        ? 'Click to mark Out of Stock'
+                        : 'Click to mark In Stock'
+                    }
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      backgroundColor: isAvailable ? '#dcfce7' : '#fee2e2',
+                      color: isAvailable ? '#166534' : '#991b1b',
+                    }}
+                  >
+                    {togglingId === dishId
+                      ? '...'
+                      : isAvailable
+                      ? 'In Stock'
+                      : 'Out of Stock'}
+                  </button>
+
                   <span className="dish-price">₹{d.rate}</span>
                   <button
                     type="button"

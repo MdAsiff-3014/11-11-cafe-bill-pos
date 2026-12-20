@@ -19,12 +19,14 @@ export default function BillingPage({
 
   const PACKING_FEE = 15;
   const itemsSubtotal = cart.reduce((acc, item) => acc + item.rate * item.qty, 0);
-  const packingCharge = orderType === 'Take Home' && cart.length > 0 ? PACKING_FEE : 0;
+  const packingCharge =
+    orderType === 'Take Home' && cart.length > 0 ? PACKING_FEE : 0;
   const grandTotal = itemsSubtotal + packingCharge;
 
   const filteredDishes = dishes.filter((d) => {
     const matchesSearch = d.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCat = activeCategory === 'All' || d.category === activeCategory;
+    const matchesCat =
+      activeCategory === 'All' || d.category === activeCategory;
     return matchesSearch && matchesCat;
   });
 
@@ -75,15 +77,50 @@ export default function BillingPage({
 
         <div className="dishes-grid">
           {filteredDishes.map((dish) => {
-            const inCart = cart.find((c) => c.id === dish.id);
+            const dishId = dish._id || dish.id;
+            const inCart = cart.find((c) => (c._id || c.id) === dishId);
             const dishImage = dish.image || dish.img;
+            const isAvailable = dish.inStock !== false;
+
             return (
               <button
-                key={dish.id}
-                onClick={() => addToCart(dish)}
+                key={dishId}
+                type="button"
+                disabled={!isAvailable}
+                onClick={() => {
+                  if (isAvailable) addToCart(dish);
+                }}
                 className={`dish-card ${inCart ? 'in-cart' : ''}`}
+                style={{
+                  position: 'relative',
+                  opacity: isAvailable ? 1 : 0.55,
+                  cursor: isAvailable ? 'pointer' : 'not-allowed',
+                  filter: isAvailable ? 'none' : 'grayscale(75%)',
+                }}
               >
-                {inCart && <span className="cart-badge">{inCart.qty}</span>}
+                {!isAvailable && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '8px',
+                      right: '8px',
+                      backgroundColor: '#dc2626',
+                      color: '#ffffff',
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                      letterSpacing: '0.03em',
+                      zIndex: 2,
+                    }}
+                  >
+                    OUT OF STOCK
+                  </span>
+                )}
+
+                {isAvailable && inCart && (
+                  <span className="cart-badge">{inCart.qty}</span>
+                )}
 
                 {dishImage ? (
                   <img src={dishImage} alt={dish.name} className="dish-img" />
@@ -94,7 +131,14 @@ export default function BillingPage({
                 )}
 
                 <div>
-                  <h3 className="dish-name">{dish.name}</h3>
+                  <h3
+                    className="dish-name"
+                    style={{
+                      textDecoration: isAvailable ? 'none' : 'line-through',
+                    }}
+                  >
+                    {dish.name}
+                  </h3>
                   <p className="dish-price">₹{dish.rate.toFixed(2)}</p>
                 </div>
               </button>
@@ -141,7 +185,7 @@ export default function BillingPage({
               </div>
             ) : (
               cart.map((item) => (
-                <div key={item.id} className="cart-item">
+                <div key={item._id || item.id} className="cart-item">
                   <div className="cart-item-info">
                     <p className="cart-item-name">{item.name}</p>
                     <p className="cart-item-rate">₹{item.rate} each</p>
