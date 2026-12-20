@@ -33,7 +33,7 @@ app.get('/', (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-// MongoDB கனெக்ட் ஆன பிறகே சர்வரை ஸ்டார்ட் செய்தல்
+// MongoDB connect aana pirage server start seithal
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
