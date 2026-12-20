@@ -1,5 +1,20 @@
-import React, { useState } from 'react';
-import { Search, Plus, Minus, Utensils, Package, Printer } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  Search,
+  Plus,
+  Minus,
+  Utensils,
+  Package,
+  Printer,
+  Wallet,
+  X,
+  PlusCircle,
+} from 'lucide-react';
+
+const DEFAULT_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
+
+const getTodayIST = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 export default function BillingPage({
   dishes,
@@ -9,13 +24,163 @@ export default function BillingPage({
   clearCart,
   billNumber,
   onGenerateBills,
+  apiBase,
+  accessPassword,
 }) {
+  const RAW_API = (
+    apiBase ||
+    import.meta.env.VITE_API_URL ||
+    DEFAULT_API
+  ).replace(/\/+$/, '');
+  const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
+
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [orderType, setOrderType] = useState('Dining'); // Dining | Take Home
+  const [orderType, setOrderType] = useState('Dining');
   const [paymentType, setPaymentType] = useState('Cash');
+
+  // Today's Expense Pop-up States (Resets automatically at 12:00 AM IST)
+  const [showExpenseModal, setShowExpenseModal] = useState(false);
+  const [todayDateIST, setTodayDateIST] = useState(getTodayIST);
+  const [todayExpenses, setTodayExpenses] = useState([]);
+  const [expItem, setExpItem] = useState('');
+  const [expQty, setExpQty] = useState('');
+  const [expPrice, setExpPrice] = useState('');
+  const [savingExp, setSavingExp] = useState(false);
+
+  // நைட் 12:00 AM IST ஆனவுடன் தானாகவே தேதி மாறி பழைய எக்ஸ்பென்ஸ் க்ளோஸ் ஆகும்
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const currentIST = getTodayIST();
+      if (currentIST !== todayDateIST) {
+        setTodayDateIST(currentIST);
+        setTodayExpenses([]);
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [todayDateIST]);
+
+  // இன்றைய தேதிக்குரிய எக்ஸ்பென்ஸ்களை மட்டும் எடுத்தல்
+  useEffect(() => {
+    const loadTodayExpenses = async () => {
+      try {
+        const headers = accessPassword
+          ? { 'x-access-password': accessPassword }
+          : {};
+        const res = await fetch(`${API_BASE}/expenses`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          const onlyToday = (Array.isArray(data) ? data : [])
+            .filter((e) => (e.isoDate || e.date) === todayDateIST)
+            .map((e) => ({ ...e, id: e._id || e.id }));
+          setTodayExpenses(onlyToday);
+          localStorage.setItem(
+            `happyHourDailyExp_${todayDateIST}`,
+            JSON.stringify(onlyToday)
+          );
+          return;
+        }
+      } catch (err) {
+        console.error('Fetch today expenses error:', err);
+      }
+
+      const cached = localStorage.getItem(`happyHourDailyExp_${todayDateIST}`);
+      if (cached) {
+        try {
+          setTodayExpenses(JSON.parse(cached));
+        } catch {
+          setTodayExpenses([]);
+        }
+      } else {
+        setTodayExpenses([]);
+      }
+    };
+
+    loadTodayExpenses();
+  }, [API_BASE, accessPassword, todayDateIST]);
+
+  const handleAddTodayExpense = async (e) => {
+    e.preventDefault();
+    const cleanItem = expItem.trim();
+    const cleanQty = expQty.trim() || '1';
+    const numPrice = parseFloat(expPrice);
+
+    if (!cleanItem || isNaN(numPrice) || numPrice <= 0 || savingExp) {
+      alert('பொருள் பெயர் மற்றும் சரியான விலையை உள்ளிடவும்!');
+      return;
+    }
+
+    const currentIST = getTodayIST();
+    const payload = {
+      item: cleanItem,
+      qty: cleanQty,
+      amount: numPrice,
+      isoDate: currentIST,
+      time: new Date().toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    setSavingExp(true);
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(accessPassword ? { 'x-access-password': accessPassword } : {}),
+      };
+      const res = await fetch(`${API_BASE}/expenses`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+
+      let savedEntry = { ...payload, id: `local-${Date.now()}` };
+      if (res.ok) {
+        const saved = await res.json();
+        savedEntry = {
+          ...payload,
+          ...saved,
+          qty: saved.qty || cleanQty,
+          id: saved._id || saved.id || Date.now(),
+        };
+      }
+
+      const baseList = currentIST === todayDateIST ? todayExpenses : [];
+      const updated = [savedEntry, ...baseList];
+      setTodayDateIST(currentIST);
+      setTodayExpenses(updated);
+      localStorage.setItem(
+        `happyHourDailyExp_${currentIST}`,
+        JSON.stringify(updated)
+      );
+
+      // Profit & Loss page cache-உம் உடனே அப்டேட் ஆக
+      const allCached = JSON.parse(
+        localStorage.getItem('happyHourExpensesCache') || '[]'
+      );
+      localStorage.setItem(
+        'happyHourExpensesCache',
+        JSON.stringify([savedEntry, ...allCached])
+      );
+
+      setExpItem('');
+      setExpQty('');
+      setExpPrice('');
+    } catch (err) {
+      console.error('Save expense error:', err);
+      alert('செலவு சேவ் ஆகவில்லை, மறுபடியும் முயற்சிக்கவும்!');
+    } finally {
+      setSavingExp(false);
+    }
+  };
+
+  const todayTotalExpense = todayExpenses.reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0
+  );
 
   const PACKING_FEE = 15;
   const itemsSubtotal = cart.reduce((acc, item) => acc + item.rate * item.qty, 0);
@@ -51,15 +216,46 @@ export default function BillingPage({
       {/* LEFT: MENU SECTION */}
       <section className="menu-section">
         <div className="card search-card">
-          <div className="search-box">
-            <Search size={16} className="search-icon" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search dishes by name..."
-              className="input-field search-input"
-            />
+          <div
+            style={{
+              display: 'flex',
+              gap: '8px',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div className="search-box" style={{ flex: 1, minWidth: '180px' }}>
+              <Search size={16} className="search-icon" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search dishes by name..."
+                className="input-field search-input"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowExpenseModal(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '9px 13px',
+                borderRadius: '10px',
+                border: '1px solid #fecdd3',
+                backgroundColor: '#fff1f2',
+                color: '#be123c',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Wallet size={15} />
+              Today&apos;s Expenses (₹{todayTotalExpense.toFixed(0)})
+            </button>
           </div>
 
           <div className="category-tabs">
@@ -110,7 +306,6 @@ export default function BillingPage({
                       fontWeight: 700,
                       padding: '2px 7px',
                       borderRadius: '999px',
-                      letterSpacing: '0.03em',
                       zIndex: 2,
                     }}
                   >
@@ -220,9 +415,8 @@ export default function BillingPage({
               <button
                 type="button"
                 onClick={() => setOrderType('Dining')}
-                className={`toggle-btn ${
-                  orderType === 'Dining' ? 'active-indigo' : ''
-                }`}
+                className={`toggle-btn ${orderType === 'Dining' ? 'active-indigo' : ''
+                  }`}
               >
                 <Utensils size={16} />
                 Dining (₹0)
@@ -230,9 +424,8 @@ export default function BillingPage({
               <button
                 type="button"
                 onClick={() => setOrderType('Take Home')}
-                className={`toggle-btn ${
-                  orderType === 'Take Home' ? 'active-amber' : ''
-                }`}
+                className={`toggle-btn ${orderType === 'Take Home' ? 'active-amber' : ''
+                  }`}
               >
                 <Package size={16} />
                 Take Home (+₹15)
@@ -285,7 +478,7 @@ export default function BillingPage({
               className="btn-primary flex-1"
             >
               <Printer size={16} />
-              Save & Print 2 Bills
+              Save &amp; Print 2 Bills
             </button>
             <button onClick={clearCart} className="btn-clear">
               Clear
@@ -293,6 +486,177 @@ export default function BillingPage({
           </div>
         </div>
       </section>
+
+      {/* TODAY'S EXPENSES POP-UP MODAL (12:00 AM IST AUTO-RESET) */}
+      {showExpenseModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 1000,
+          }}
+          onClick={() => setShowExpenseModal(false)}
+        >
+          <div
+            className="card"
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              margin: 0,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '10px',
+              }}
+            >
+              <div>
+                <h3 className="card-heading" style={{ margin: 0 }}>
+                  Today&apos;s Shop Expenses
+                </h3>
+                <p className="muted-text" style={{ fontSize: '0.78rem' }}>
+                  Date: <strong>{todayDateIST}</strong> · Auto-resets at 12:00 AM
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExpenseModal(false)}
+                style={{
+                  background: '#f1f5f9',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '6px',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* ENTRY FORM: ITEM, QTY, PRICE */}
+            <form
+              onSubmit={handleAddTodayExpense}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1.5fr 0.8fr 0.9fr auto',
+                gap: '8px',
+                marginBottom: '14px',
+              }}
+            >
+              <input
+                type="text"
+                value={expItem}
+                onChange={(e) => setExpItem(e.target.value)}
+                placeholder="Item (e.g. Milk)"
+                className="input-field"
+                required
+              />
+              <input
+                type="text"
+                value={expQty}
+                onChange={(e) => setExpQty(e.target.value)}
+                placeholder="Qty (2L)"
+                className="input-field"
+              />
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                value={expPrice}
+                onChange={(e) => setExpPrice(e.target.value)}
+                placeholder="Price ₹"
+                className="input-field"
+                required
+              />
+              <button
+                type="submit"
+                disabled={savingExp}
+                className="btn-primary"
+                style={{ padding: '0 12px' }}
+              >
+                <PlusCircle size={16} />
+                {savingExp ? '...' : 'Add'}
+              </button>
+            </form>
+
+            {/* LIVE TABLE OF TODAY'S EXPENSES */}
+            <div
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                overflow: 'hidden',
+              }}
+            >
+              <table className="sales-table" style={{ width: '100%' }}>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th className="text-right">Price (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {todayExpenses.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        style={{
+                          textAlign: 'center',
+                          padding: '18px',
+                          color: '#64748b',
+                        }}
+                      >
+                        No expenses logged today yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    todayExpenses.map((exp) => (
+                      <tr key={exp.id}>
+                        <td className="bold-text">{exp.item}</td>
+                        <td className="muted-text">{exp.qty || '1'}</td>
+                        <td
+                          className="text-right bold-text"
+                          style={{ color: '#e11d48' }}
+                        >
+                          ₹{Number(exp.amount || 0).toFixed(2)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginTop: '12px',
+                paddingTop: '10px',
+                borderTop: '1px dashed #cbd5e1',
+                fontWeight: 700,
+              }}
+            >
+              <span>Today&apos;s Total Spent:</span>
+              <span style={{ color: '#e11d48', fontSize: '1.05rem' }}>
+                ₹{todayTotalExpense.toFixed(2)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

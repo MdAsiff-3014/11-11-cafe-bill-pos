@@ -29,7 +29,6 @@ export default function App() {
   const [dualReceiptData, setDualReceiptData] = useState(null);
   const [accessPassword, setAccessPassword] = useState('');
 
-  // Owner Profile (Navbar Avatar & Admin Page-க்காக)
   const [ownerProfile, setOwnerProfile] = useState(() => {
     try {
       const saved = localStorage.getItem('happyHourOwnerProfile');
@@ -39,7 +38,6 @@ export default function App() {
     }
   });
 
-  // Backend-லிருந்து Dishes, Sales மற்றும் Owner Public Profile எடுத்தல்
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
@@ -139,7 +137,9 @@ export default function App() {
     total,
   }) => {
     const now = new Date();
-    const isoDate = now.toISOString().split('T')[0];
+    const isoDate = now.toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    });
     const dateStr = now.toLocaleDateString('en-GB', {
       day: '2-digit',
       month: 'short',
@@ -235,6 +235,8 @@ export default function App() {
               clearCart={() => setCart([])}
               billNumber={billNumber}
               onGenerateBills={handleGenerateBills}
+              apiBase={API_BASE}
+              accessPassword={accessPassword}
             />
           )}
 

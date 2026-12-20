@@ -37,7 +37,7 @@ router.get('/', verifyOwnerAccess, async (req, res) => {
 // POST /api/expenses -> புது செலவு சேர்க்க
 router.post('/', verifyOwnerAccess, async (req, res) => {
   try {
-    const { item, amount, isoDate, time } = req.body;
+    const { item, qty, amount, isoDate, time } = req.body;
     if (!item || amount === undefined || !isoDate) {
       return res
         .status(400)
@@ -46,6 +46,7 @@ router.post('/', verifyOwnerAccess, async (req, res) => {
 
     const newExpense = new Expense({
       item: item.trim(),
+      qty: qty ? String(qty).trim() : '1',
       amount: Number(amount),
       isoDate,
       time: time || '',

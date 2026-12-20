@@ -9,14 +9,18 @@ import {
   Package,
   IndianRupee,
   BarChart3,
+  Search,
 } from 'lucide-react';
 
-export default function HistoryPage({ sales }) {
-  // Filter states: 'today' | 'month' | 'dateRange' | 'all'
-  const [filterMode, setFilterMode] = useState('all');
+export default function HistoryPage({ sales = [] }) {
+  const [filterMode, setFilterMode] = useState('today');
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const todayISO = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-  const currentMonthISO = todayISO.slice(0, 7); // YYYY-MM
+  // இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD
+  const todayISO = new Date().toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Kolkata',
+  });
+  const currentMonthISO = todayISO.slice(0, 7);
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthISO);
   const [fromDate, setFromDate] = useState(todayISO);
@@ -28,10 +32,7 @@ export default function HistoryPage({ sales }) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
     const parsed = new Date(dateStr);
     if (!isNaN(parsed.getTime())) {
-      const y = parsed.getFullYear();
-      const m = String(parsed.getMonth() + 1).padStart(2, '0');
-      const d = String(parsed.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return parsed.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     }
     return dateStr;
   };
@@ -39,28 +40,41 @@ export default function HistoryPage({ sales }) {
   const todayRevenue = useMemo(() => {
     return sales
       .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
-      .reduce((sum, s) => sum + s.total, 0);
+      .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
   }, [sales, todayISO]);
 
   const allTimeRevenue = useMemo(() => {
-    return sales.reduce((sum, s) => sum + s.total, 0);
+    return sales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
   }, [sales]);
 
   const filteredSales = useMemo(() => {
     return sales.filter((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
-      if (filterMode === 'today') return iso === todayISO;
-      if (filterMode === 'month') return iso.startsWith(selectedMonth);
-      if (filterMode === 'dateRange') {
-        if (fromDate && iso < fromDate) return false;
-        if (toDate && iso > toDate) return false;
-        return true;
+      let matchesDate = true;
+      if (filterMode === 'today') matchesDate = iso === todayISO;
+      else if (filterMode === 'month') matchesDate = iso.startsWith(selectedMonth);
+      else if (filterMode === 'dateRange') {
+        if (fromDate && iso < fromDate) matchesDate = false;
+        if (toDate && iso > toDate) matchesDate = false;
+      }
+
+      if (!matchesDate) return false;
+
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase();
+        const billMatch = String(s.id || s.billNumber || '').includes(q);
+        const custMatch = (s.customer || '').toLowerCase().includes(q);
+        const phoneMatch = (s.customerPhone || '').toLowerCase().includes(q);
+        return billMatch || custMatch || phoneMatch;
       }
       return true;
     });
-  }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate]);
+  }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate, searchTerm]);
 
-  const filteredRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
+  const filteredRevenue = filteredSales.reduce(
+    (sum, s) => sum + (Number(s.total) || 0),
+    0
+  );
   const totalBills = filteredSales.length;
   const takeHomeCount = filteredSales.filter(
     (s) => s.orderType === 'Take Home'
@@ -71,7 +85,7 @@ export default function HistoryPage({ sales }) {
     filteredSales.forEach((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
       if (!iso) return;
-      grouped[iso] = (grouped[iso] || 0) + s.total;
+      grouped[iso] = (grouped[iso] || 0) + (Number(s.total) || 0);
     });
 
     const sortedDates = Object.keys(grouped).sort();
@@ -85,13 +99,12 @@ export default function HistoryPage({ sales }) {
   const chartGeometry = useMemo(() => {
     if (chartSeries.length === 0) return null;
     const width = 760;
-    const height = 225;
+    const height = 215;
     const padX = 44;
-    const padTop = 34;
-    const padBottom = 34;
+    const padTop = 30;
+    const padBottom = 30;
 
     const maxVal = Math.max(...chartSeries.map((c) => c.amount), 100);
-    const minVal = 0;
     const plotW = width - padX * 2;
     const plotH = height - padTop - padBottom;
 
@@ -100,8 +113,7 @@ export default function HistoryPage({ sales }) {
         chartSeries.length === 1
           ? width / 2
           : padX + (idx / (chartSeries.length - 1)) * plotW;
-      const y =
-        padTop + plotH - ((item.amount - minVal) / (maxVal - minVal)) * plotH;
+      const y = padTop + plotH - (item.amount / maxVal) * plotH;
       return { ...item, x, y };
     });
 
@@ -170,7 +182,7 @@ export default function HistoryPage({ sales }) {
         `"${s.orderType || ''}"`,
         `"${s.payment || ''}"`,
         `"${itemsSummary.replace(/"/g, '""')}"`,
-        s.total ? s.total.toFixed(2) : '0.00',
+        s.total ? Number(s.total).toFixed(2) : '0.00',
       ].join(',');
     });
 
@@ -188,88 +200,46 @@ export default function HistoryPage({ sales }) {
     URL.revokeObjectURL(url);
   };
 
-  // Unique key so animation replays whenever filter changes
   const chartAnimKey = `${filterMode}-${selectedMonth}-${fromDate}-${toDate}-${chartSeries.length}`;
 
   return (
-    <main className="main-container medium-container">
-      {/* OWNER LIVE REVENUE OVERVIEW */}
-      <section className="owner-highlight-grid">
-        <div className="card highlight-card emerald-highlight">
-          <div className="highlight-icon emerald-bg">
-            <IndianRupee size={22} />
-          </div>
-          <div>
-            <span className="small-label">TODAY&apos;S REVENUE ({todayISO})</span>
-            <p className="highlight-amount emerald">
-              ₹{todayRevenue.toFixed(2)}
-            </p>
-          </div>
-        </div>
-
-        <div className="card highlight-card indigo-highlight">
-          <div className="highlight-icon indigo-bg">
-            <TrendingUp size={22} />
-          </div>
-          <div>
-            <span className="small-label">OVERALL TOTAL REVENUE</span>
-            <p className="highlight-amount indigo">
-              ₹{allTimeRevenue.toFixed(2)}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* FILTER CONTROL BAR */}
-      <section className="card filter-panel">
+    <main
+      className="main-container medium-container"
+      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+    >
+      {/* DASHBOARD HEADER & FILTER BAR */}
+      <section className="card filter-panel" style={{ marginBottom: 0 }}>
         <div className="filter-top-row">
           <div className="filter-title-box">
             <Filter size={18} className="indigo-icon" />
             <div>
-              <h2 className="card-heading">Sales Analytics &amp; History</h2>
+              <h2 className="card-heading">Sales Analytics Dashboard</h2>
               <p className="muted-text">
-                Showing: <strong>{getActiveFilterLabel()}</strong>
+                Period: <strong>{getActiveFilterLabel()}</strong>
               </p>
             </div>
           </div>
 
           <div className="preset-btn-group">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('today');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'today' ? 'active' : ''
-              }`}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('month');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'month' ? 'active' : ''
-              }`}
-            >
-              By Month
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('dateRange');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'dateRange' ? 'active' : ''
-              }`}
-            >
-              Date Range
-            </button>
+            {[
+              { id: 'today', label: 'Today' },
+              { id: 'month', label: 'By Month' },
+              { id: 'dateRange', label: 'Date Range' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilterMode(tab.id);
+                  setHoveredPt(null);
+                }}
+                className={`filter-pill-btn ${
+                  filterMode === tab.id ? 'active' : ''
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => {
@@ -324,16 +294,94 @@ export default function HistoryPage({ sales }) {
         )}
       </section>
 
-      {/* ANIMATED TRADING-STYLE SALES TREND CHART (RESPONSIVE + TOUCH & HOVER) */}
-      <section className="card trading-chart-card">
+      {/* TODAY & OVERALL REVENUE HIGHLIGHT CARDS */}
+      <section className="owner-highlight-grid" style={{ marginBottom: 0 }}>
+        <div
+          className="card highlight-card emerald-highlight"
+          style={{ marginBottom: 0 }}
+        >
+          <div className="highlight-icon emerald-bg">
+            <IndianRupee size={22} />
+          </div>
+          <div>
+            <span className="small-label">TODAY&apos;S REVENUE ({todayISO})</span>
+            <p className="highlight-amount emerald">
+              ₹{todayRevenue.toFixed(2)}
+            </p>
+          </div>
+        </div>
+
+        <div
+          className="card highlight-card indigo-highlight"
+          style={{ marginBottom: 0 }}
+        >
+          <div className="highlight-icon indigo-bg">
+            <TrendingUp size={22} />
+          </div>
+          <div>
+            <span className="small-label">OVERALL TOTAL REVENUE</span>
+            <p className="highlight-amount indigo">
+              ₹{allTimeRevenue.toFixed(2)}
+            </p>
+          </div>
+        </div>
+      </section>
+      {/* KPI SUMMARY CARDS */}
+      <section className="kpi-grid" style={{ marginBottom: 0 }}>
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
+          <div className="kpi-icon-wrap indigo-bg">
+            <TrendingUp size={20} />
+          </div>
+          <div>
+            <p className="small-label">FILTERED REVENUE</p>
+            <p className="kpi-value indigo">₹{filteredRevenue.toFixed(2)}</p>
+          </div>
+        </div>
+
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
+          <div className="kpi-icon-wrap slate-bg">
+            <Receipt size={20} />
+          </div>
+          <div>
+            <p className="small-label">TOTAL BILLS</p>
+            <p className="kpi-value">{totalBills}</p>
+          </div>
+        </div>
+
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
+          <div className="kpi-icon-wrap amber-bg">
+            <Package size={20} />
+          </div>
+          <div>
+            <p className="small-label">TAKE HOME ORDERS</p>
+            <p className="kpi-value">{takeHomeCount}</p>
+          </div>
+        </div>
+
+        <div className="card excel-card" style={{ marginBottom: 0 }}>
+          <div>
+            <p className="small-label">EXPORT REPORT</p>
+            <p className="bold-text">Excel (.csv)</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="btn-emerald"
+          >
+            <Download size={16} />
+            Download
+          </button>
+        </div>
+      </section>
+
+      {/* SALES GROWTH TREND GRAPH */}
+      <section className="card trading-chart-card" style={{ marginBottom: 0 }}>
         <div className="chart-header-row">
           <div className="chart-title-wrap">
             <BarChart3 size={20} className="emerald-icon" />
             <div>
               <h3 className="card-heading">Sales Growth Trend</h3>
-              <p className="muted-text">
-                Daily revenue movement ({getActiveFilterLabel()})
-              </p>
+              <p className="muted-text">{getActiveFilterLabel()}</p>
             </div>
           </div>
           <span className="chart-live-badge">
@@ -362,7 +410,6 @@ export default function HistoryPage({ sales }) {
                 </linearGradient>
               </defs>
 
-              {/* Horizontal Grid Lines */}
               {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
                 const yPos =
                   chartGeometry.padTop +
@@ -395,14 +442,11 @@ export default function HistoryPage({ sales }) {
                 );
               })}
 
-              {/* Animated Shaded Area Under Curve */}
               <path
                 d={chartGeometry.areaPath}
                 fill="url(#tradingAreaGrad)"
                 className="anim-area-fade"
               />
-
-              {/* Animated Main Green Trading Line */}
               <path
                 d={chartGeometry.linePath}
                 fill="none"
@@ -413,7 +457,6 @@ export default function HistoryPage({ sales }) {
                 className="anim-line-draw"
               />
 
-              {/* Data Points, Live Pulse & Hover/Tap */}
               {chartGeometry.points.map((pt, i) => {
                 const isLast = i === chartGeometry.points.length - 1;
                 const delaySec = Math.min(0.2 + i * 0.12, 1.2);
@@ -460,7 +503,7 @@ export default function HistoryPage({ sales }) {
                       i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
                       <text
                         x={pt.x}
-                        y={chartGeometry.height - 10}
+                        y={chartGeometry.height - 8}
                         textAnchor="middle"
                         fontSize="10"
                         fill="#475569"
@@ -472,7 +515,6 @@ export default function HistoryPage({ sales }) {
                 );
               })}
 
-              {/* Interactive Floating Hover / Tap Tooltip */}
               {hoveredPt && (
                 <g
                   transform={`translate(${Math.min(
@@ -514,59 +556,33 @@ export default function HistoryPage({ sales }) {
         )}
       </section>
 
-      {/* KPI SUMMARY CARDS */}
-      <section className="kpi-grid">
-        <div className="card kpi-card">
-          <div className="kpi-icon-wrap indigo-bg">
-            <TrendingUp size={20} />
-          </div>
-          <div>
-            <p className="small-label">FILTERED REVENUE</p>
-            <p className="kpi-value indigo">₹{filteredRevenue.toFixed(2)}</p>
-          </div>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-icon-wrap slate-bg">
-            <Receipt size={20} />
-          </div>
-          <div>
-            <p className="small-label">TOTAL BILLS</p>
-            <p className="kpi-value">{totalBills}</p>
-          </div>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-icon-wrap amber-bg">
-            <Package size={20} />
-          </div>
-          <div>
-            <p className="small-label">TAKE HOME ORDERS</p>
-            <p className="kpi-value">{takeHomeCount}</p>
-          </div>
-        </div>
-
-        <div className="card excel-card">
-          <div>
-            <p className="small-label">EXPORT REPORT</p>
-            <p className="bold-text">Excel (.csv)</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="btn-emerald"
-          >
-            <Download size={16} />
-            Download
-          </button>
-        </div>
-      </section>
-
-      {/* TRANSACTIONS TABLE & MOBILE CARDS */}
-      <section className="card no-padding">
-        <div className="table-header-bar">
+      {/* TRANSACTIONS TABLE & SEARCH BAR */}
+      <section className="card no-padding" style={{ marginBottom: 0 }}>
+        <div
+          className="table-header-bar"
+          style={{ flexWrap: 'wrap', gap: '10px' }}
+        >
           <h3>Transactions ({filteredSales.length})</h3>
-          <span className="muted-text">{getActiveFilterLabel()}</span>
+          <div style={{ position: 'relative', minWidth: '210px', flex: '0 1 260px' }}>
+            <Search
+              size={15}
+              style={{
+                position: 'absolute',
+                left: '10px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: '#64748b',
+              }}
+            />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search Bill #, Name, Phone..."
+              className="input-field"
+              style={{ paddingLeft: '32px', height: '36px', fontSize: '13px' }}
+            />
+          </div>
         </div>
 
         {filteredSales.length === 0 ? (
@@ -618,7 +634,7 @@ export default function HistoryPage({ sales }) {
                         {s.items.map((i) => `${i.name} × ${i.qty}`).join(', ')}
                       </td>
                       <td className="text-right bold-text">
-                        ₹{s.total.toFixed(2)}
+                        ₹{Number(s.total || 0).toFixed(2)}
                       </td>
                     </tr>
                   ))}
@@ -632,7 +648,7 @@ export default function HistoryPage({ sales }) {
                   <div className="mobile-sale-top">
                     <span className="bill-id-cell">Bill #{s.id}</span>
                     <span className="mobile-sale-total">
-                      ₹{s.total.toFixed(2)}
+                      ₹{Number(s.total || 0).toFixed(2)}
                     </span>
                   </div>
                   <div className="mobile-sale-meta">

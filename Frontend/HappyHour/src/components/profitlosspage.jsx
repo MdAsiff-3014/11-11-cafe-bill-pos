@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   TrendingUp,
   TrendingDown,
-  PlusCircle,
   Trash2,
   Printer,
   Download,
@@ -18,11 +17,14 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const RAW_API = (
     apiBase ||
     import.meta.env.VITE_API_URL ||
-    'http://localhost:5000'
+    'https://happy-hour-backend-tzhy.onrender.com/api'
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
-  const todayISO = new Date().toISOString().split('T')[0];
+  // இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD
+  const todayISO = new Date().toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Kolkata',
+  });
   const currentMonthISO = todayISO.slice(0, 7);
 
   const [filterMode, setFilterMode] = useState('today');
@@ -31,10 +33,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const [toDate, setToDate] = useState(todayISO);
 
   const [expenses, setExpenses] = useState([]);
-  const [itemName, setItemName] = useState('');
-  const [itemPrice, setItemPrice] = useState('');
-  const [expenseDate, setExpenseDate] = useState(todayISO);
-  const [savingExpense, setSavingExpense] = useState(false);
   const [hoveredPt, setHoveredPt] = useState(null);
 
   const normalizeDate = (dateStr) => {
@@ -42,10 +40,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
     const parsed = new Date(dateStr);
     if (!isNaN(parsed.getTime())) {
-      const y = parsed.getFullYear();
-      const m = String(parsed.getMonth() + 1).padStart(2, '0');
-      const d = String(parsed.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return parsed.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     }
     return dateStr;
   };
@@ -64,7 +59,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
             id: e._id || e.id,
           }));
           setExpenses(formatted);
-          localStorage.setItem('happyHourExpensesCache', JSON.stringify(formatted));
+          localStorage.setItem(
+            'happyHourExpensesCache',
+            JSON.stringify(formatted)
+          );
           return;
         }
       } catch (err) {
@@ -82,59 +80,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
 
     fetchExpenses();
   }, [API_BASE, accessPassword]);
-
-  const handleAddExpense = async (e) => {
-    e.preventDefault();
-    const cleanName = itemName.trim();
-    const numPrice = parseFloat(itemPrice);
-
-    if (!cleanName || isNaN(numPrice) || numPrice <= 0) {
-      alert('சரியான பொருள் பெயர் மற்றும் விலையை உள்ளிடவும்!');
-      return;
-    }
-
-    const payload = {
-      item: cleanName,
-      amount: numPrice,
-      isoDate: expenseDate || todayISO,
-      time: new Date().toTimeString().slice(0, 5),
-    };
-
-    setSavingExpense(true);
-    try {
-      const headers = {
-        'Content-Type': 'application/json',
-        ...(accessPassword ? { 'x-access-password': accessPassword } : {}),
-      };
-      const res = await fetch(`${API_BASE}/expenses`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        const saved = await res.json();
-        const newEntry = { ...saved, id: saved._id || saved.id || Date.now() };
-        const updated = [newEntry, ...expenses];
-        setExpenses(updated);
-        localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
-      } else {
-        const localEntry = { ...payload, id: `local-${Date.now()}` };
-        const updated = [localEntry, ...expenses];
-        setExpenses(updated);
-        localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
-      }
-    } catch {
-      const localEntry = { ...payload, id: `local-${Date.now()}` };
-      const updated = [localEntry, ...expenses];
-      setExpenses(updated);
-      localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
-    } finally {
-      setItemName('');
-      setItemPrice('');
-      setSavingExpense(false);
-    }
-  };
 
   const handleDeleteExpense = async (id) => {
     if (!window.confirm('இந்த செலவு பதிவை நீக்க வேண்டுமா?')) return;
@@ -240,10 +185,10 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const chartGeometry = useMemo(() => {
     if (chartSeries.length === 0) return null;
     const width = 760;
-    const height = 235;
+    const height = 225;
     const padX = 46;
-    const padTop = 34;
-    const padBottom = 34;
+    const padTop = 30;
+    const padBottom = 30;
 
     const maxVal = Math.max(
       ...chartSeries.map((c) => Math.max(c.income, c.expense)),
@@ -274,8 +219,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
       points.length === 1
         ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${points[0].yIncome} L ${points[0].x + 30} ${points[0].yIncome} L ${points[0].x + 30} ${padTop + plotH} Z`
         : `${incomeLine} L ${points[points.length - 1].x.toFixed(1)} ${(
-            padTop + plotH
-          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+          padTop + plotH
+        ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
     return {
       width,
@@ -299,24 +244,29 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   };
 
   const handleExportPnLExcel = () => {
-    const headers = ['Date', 'Expense Item', 'Expense Amount (INR)'];
+    const headers = ['Date', 'Expense Item', 'Qty', 'Expense Amount (INR)'];
     const rows = filteredExpenses.map((e) => [
       `"${e.isoDate || ''}"`,
       `"${(e.item || '').replace(/"/g, '""')}"`,
+      `"${e.qty || '-'}"`,
       Number(e.amount || 0).toFixed(2),
     ]);
 
     const summaryRows = [
       [],
-      ['SUMMARY', getActiveFilterLabel(), ''],
-      ['Total Sales Income', '', totalIncome.toFixed(2)],
-      ['Total Expenses', '', totalExpense.toFixed(2)],
-      [isProfit ? 'NET PROFIT' : 'NET LOSS', '', netProfitLoss.toFixed(2)],
+      ['SUMMARY', getActiveFilterLabel(), '', ''],
+      ['Total Sales Income', '', '', totalIncome.toFixed(2)],
+      ['Total Expenses', '', '', totalExpense.toFixed(2)],
+      [isProfit ? 'NET PROFIT' : 'NET LOSS', '', '', netProfitLoss.toFixed(2)],
     ];
 
     const csvString =
       '\uFEFF' +
-      [headers.join(','), ...rows.map((r) => r.join(',')), ...summaryRows.map((r) => r.join(','))].join('\n');
+      [
+        headers.join(','),
+        ...rows.map((r) => r.join(',')),
+        ...summaryRows.map((r) => r.join(',')),
+      ].join('\n');
 
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -333,136 +283,50 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const pnlAnimKey = `${filterMode}-${selectedMonth}-${fromDate}-${toDate}-${chartSeries.length}-${totalExpense}`;
 
   return (
-    <main className="main-container medium-container">
-      {/* TODAY & MONTHLY PROFIT/LOSS HIGHLIGHT CARDS */}
-      <section className="owner-highlight-grid">
-        <div
-          className={`card highlight-card ${
-            todayStats.net >= 0 ? 'emerald-highlight' : 'rose-highlight'
-          }`}
-        >
-          <div
-            className={`highlight-icon ${
-              todayStats.net >= 0 ? 'emerald-bg' : 'rose-bg'
-            }`}
-          >
-            {todayStats.net >= 0 ? (
-              <TrendingUp size={22} />
-            ) : (
-              <TrendingDown size={22} />
-            )}
-          </div>
-          <div>
-            <span className="small-label">
-              TODAY&apos;S {todayStats.net >= 0 ? 'PROFIT' : 'LOSS'} ({todayISO})
-            </span>
-            <p
-              className={`highlight-amount ${
-                todayStats.net >= 0 ? 'emerald' : 'rose'
-              }`}
-            >
-              {todayStats.net >= 0 ? '+' : '-'}₹
-              {Math.abs(todayStats.net).toFixed(2)}
-            </p>
-            <p className="muted-text">
-              In: ₹{todayStats.income.toFixed(0)} · Out: ₹
-              {todayStats.expense.toFixed(0)}
-            </p>
-          </div>
-        </div>
-
-        <div
-          className={`card highlight-card ${
-            monthStats.net >= 0 ? 'indigo-highlight' : 'rose-highlight'
-          }`}
-        >
-          <div
-            className={`highlight-icon ${
-              monthStats.net >= 0 ? 'indigo-bg' : 'rose-bg'
-            }`}
-          >
-            <Wallet size={22} />
-          </div>
-          <div>
-            <span className="small-label">
-              MONTHLY {monthStats.net >= 0 ? 'PROFIT' : 'LOSS'} (
-              {monthStats.month})
-            </span>
-            <p
-              className={`highlight-amount ${
-                monthStats.net >= 0 ? 'indigo' : 'rose'
-              }`}
-            >
-              {monthStats.net >= 0 ? '+' : '-'}₹
-              {Math.abs(monthStats.net).toFixed(2)}
-            </p>
-            <p className="muted-text">
-              In: ₹{monthStats.income.toFixed(0)} · Out: ₹
-              {monthStats.expense.toFixed(0)}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* FILTER BAR */}
-      <section className="card filter-panel">
+    <main
+      className="main-container medium-container"
+      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+    >
+      {/* DASHBOARD HEADER & FILTER BAR */}
+      <section className="card filter-panel" style={{ marginBottom: 0 }}>
         <div className="filter-top-row">
           <div className="filter-title-box">
             <Filter size={18} className="indigo-icon" />
             <div>
-              <h2 className="card-heading">Profit &amp; Loss Statement</h2>
+              <h2 className="card-heading">Owner Profit &amp; Loss Dashboard</h2>
               <p className="muted-text">
-                Period: <strong>{getActiveFilterLabel()}</strong>
+                Showing: <strong>{getActiveFilterLabel()}</strong> · Daily expenses are logged from Counter Billing
               </p>
             </div>
           </div>
 
           <div className="preset-btn-group">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('today');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'today' ? 'active' : ''
-              }`}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('month');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'month' ? 'active' : ''
-              }`}
-            >
-              By Month
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('dateRange');
-                setHoveredPt(null);
-              }}
-              className={`filter-pill-btn ${
-                filterMode === 'dateRange' ? 'active' : ''
-              }`}
-            >
-              Date Range
-            </button>
+            {[
+              { id: 'today', label: 'Today' },
+              { id: 'month', label: 'By Month' },
+              { id: 'dateRange', label: 'Date Range' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilterMode(tab.id);
+                  setHoveredPt(null);
+                }}
+                className={`filter-pill-btn ${filterMode === tab.id ? 'active' : ''
+                  }`}
+              >
+                {tab.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => {
                 setFilterMode('all');
                 setHoveredPt(null);
               }}
-              className={`filter-pill-btn ${
-                filterMode === 'all' ? 'active' : ''
-              }`}
+              className={`filter-pill-btn ${filterMode === 'all' ? 'active' : ''
+                }`}
             >
               <RotateCcw size={13} />
               All Time
@@ -508,29 +372,93 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         )}
       </section>
 
-      {/* FILTERED INCOME vs EXPENSE vs NET PROFIT/LOSS SUMMARY */}
-      <section className="pnl-summary-grid">
-        <div className="card kpi-card">
+      {/* TODAY & MONTHLY OVERVIEW CARDS */}
+      <section className="owner-highlight-grid" style={{ marginBottom: 0 }}>
+        <div
+          className={`card highlight-card ${todayStats.net >= 0 ? 'emerald-highlight' : 'rose-highlight'
+            }`}
+          style={{ marginBottom: 0 }}
+        >
+          <div
+            className={`highlight-icon ${todayStats.net >= 0 ? 'emerald-bg' : 'rose-bg'
+              }`}
+          >
+            {todayStats.net >= 0 ? (
+              <TrendingUp size={22} />
+            ) : (
+              <TrendingDown size={22} />
+            )}
+          </div>
+          <div>
+            <span className="small-label">
+              TODAY&apos;S {todayStats.net >= 0 ? 'PROFIT' : 'LOSS'} ({todayISO})
+            </span>
+            <p
+              className={`highlight-amount ${todayStats.net >= 0 ? 'emerald' : 'rose'
+                }`}
+            >
+              {todayStats.net >= 0 ? '+' : '-'}₹
+              {Math.abs(todayStats.net).toFixed(2)}
+            </p>
+            <p className="muted-text">
+              Sales: ₹{todayStats.income.toFixed(0)} · Spent: ₹
+              {todayStats.expense.toFixed(0)}
+            </p>
+          </div>
+        </div>
+
+        <div
+          className={`card highlight-card ${monthStats.net >= 0 ? 'indigo-highlight' : 'rose-highlight'
+            }`}
+          style={{ marginBottom: 0 }}
+        >
+          <div
+            className={`highlight-icon ${monthStats.net >= 0 ? 'indigo-bg' : 'rose-bg'
+              }`}
+          >
+            <Wallet size={22} />
+          </div>
+          <div>
+            <span className="small-label">
+              MONTHLY {monthStats.net >= 0 ? 'PROFIT' : 'LOSS'} ({monthStats.month})
+            </span>
+            <p
+              className={`highlight-amount ${monthStats.net >= 0 ? 'indigo' : 'rose'
+                }`}
+            >
+              {monthStats.net >= 0 ? '+' : '-'}₹
+              {Math.abs(monthStats.net).toFixed(2)}
+            </p>
+            <p className="muted-text">
+              Sales: ₹{monthStats.income.toFixed(0)} · Spent: ₹
+              {monthStats.expense.toFixed(0)}
+            </p>
+          </div>
+        </div>
+      </section>
+      {/* FILTERED PERIOD KPI CARDS */}
+      <section className="pnl-summary-grid" style={{ marginBottom: 0 }}>
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
           <div className="kpi-icon-wrap emerald-bg">
             <IndianRupee size={20} />
           </div>
           <div>
-            <p className="small-label">TOTAL INCOME (SALES)</p>
+            <p className="small-label">PERIOD INCOME ({filteredSales.length} BILLS)</p>
             <p className="kpi-value emerald">₹{totalIncome.toFixed(2)}</p>
           </div>
         </div>
 
-        <div className="card kpi-card">
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
           <div className="kpi-icon-wrap rose-bg">
             <Receipt size={20} />
           </div>
           <div>
-            <p className="small-label">TOTAL EXPENSES (SPENT)</p>
+            <p className="small-label">PERIOD EXPENSES ({filteredExpenses.length})</p>
             <p className="kpi-value rose">₹{totalExpense.toFixed(2)}</p>
           </div>
         </div>
 
-        <div className="card kpi-card">
+        <div className="card kpi-card" style={{ marginBottom: 0 }}>
           <div
             className={`kpi-icon-wrap ${isProfit ? 'indigo-bg' : 'rose-bg'}`}
           >
@@ -547,25 +475,23 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         </div>
       </section>
 
-      {/* ANIMATED DUAL-LINE GRAPH: INCOME VS EXPENSE (RESPONSIVE + TOUCH & HOVER) */}
-      <section className="card trading-chart-card">
+      {/* CLEAN DUAL-LINE GRAPH */}
+      <section className="card trading-chart-card" style={{ marginBottom: 0 }}>
         <div className="chart-header-row">
           <div className="chart-title-wrap">
             <BarChart3 size={20} className="indigo-icon" />
             <div>
-              <h3 className="card-heading">Income vs Expense Graph</h3>
-              <p className="muted-text">
-                Daily financial movement ({getActiveFilterLabel()})
-              </p>
+              <h3 className="card-heading">Income vs Expense Trend</h3>
+              <p className="muted-text">{getActiveFilterLabel()}</p>
             </div>
           </div>
 
           <div className="chart-legend-row">
             <span className="legend-item">
-              <span className="legend-dot green" /> Income (Sales)
+              <span className="legend-dot green" /> Income
             </span>
             <span className="legend-item">
-              <span className="legend-dot red" /> Expense (Spent)
+              <span className="legend-dot red" /> Expense
             </span>
           </div>
         </div>
@@ -594,7 +520,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                   (chartGeometry.height -
                     chartGeometry.padTop -
                     chartGeometry.padBottom) *
-                    ratio;
+                  ratio;
                 const labelVal = Math.round(chartGeometry.maxVal * (1 - ratio));
                 return (
                   <g key={idx}>
@@ -620,7 +546,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 );
               })}
 
-              {/* Animated Income Area & Green Line */}
               <path
                 d={chartGeometry.incomeArea}
                 fill="url(#pnlIncomeGrad)"
@@ -635,8 +560,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 strokeLinejoin="round"
                 className="anim-line-draw"
               />
-
-              {/* Animated Expense Red Line */}
               <path
                 d={chartGeometry.expenseLine}
                 fill="none"
@@ -648,7 +571,6 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 className="anim-line-draw-delay"
               />
 
-              {/* Data Points, Live Pulse & Hover/Tap */}
               {chartGeometry.points.map((pt, i) => {
                 const isLast = i === chartGeometry.points.length - 1;
                 const delaySec = Math.min(0.2 + i * 0.12, 1.2);
@@ -692,27 +614,29 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                     />
                     {(chartGeometry.points.length <= 10 ||
                       i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
-                      <text
-                        x={pt.x}
-                        y={chartGeometry.height - 10}
-                        textAnchor="middle"
-                        fontSize="10"
-                        fill="#475569"
-                      >
-                        {pt.shortDate}
-                      </text>
-                    )}
+                        <text
+                          x={pt.x}
+                          y={chartGeometry.height - 8}
+                          textAnchor="middle"
+                          fontSize="10"
+                          fill="#475569"
+                        >
+                          {pt.shortDate}
+                        </text>
+                      )}
                   </g>
                 );
               })}
 
-              {/* Interactive Floating Hover / Tap Tooltip */}
               {hoveredPt && (
                 <g
                   transform={`translate(${Math.min(
                     Math.max(hoveredPt.x - 65, 50),
                     chartGeometry.width - 140
-                  )}, ${Math.max(Math.min(hoveredPt.yIncome, hoveredPt.yExpense) - 62, 4)})`}
+                  )}, ${Math.max(
+                    Math.min(hoveredPt.yIncome, hoveredPt.yExpense) - 62,
+                    4
+                  )})`}
                   style={{ pointerEvents: 'none' }}
                 >
                   <rect
@@ -739,7 +663,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                     fontWeight="bold"
                     fill="#34d399"
                   >
-                    In: ₹{hoveredPt.income.toFixed(0)} | Out: ₹{hoveredPt.expense.toFixed(0)}
+                    In: ₹{hoveredPt.income.toFixed(0)} | Out: ₹
+                    {hoveredPt.expense.toFixed(0)}
                   </text>
                   <text
                     x="65"
@@ -749,7 +674,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                     fontWeight="bold"
                     fill={hoveredPt.net >= 0 ? '#60a5fa' : '#fb7185'}
                   >
-                    Net: {hoveredPt.net >= 0 ? '+' : '-'}₹{Math.abs(hoveredPt.net).toFixed(0)}
+                    Net: {hoveredPt.net >= 0 ? '+' : '-'}₹
+                    {Math.abs(hoveredPt.net).toFixed(0)}
                   </text>
                 </g>
               )}
@@ -758,74 +684,18 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
         )}
       </section>
 
-      {/* EXPENSE ENTRY FORM */}
-      <section className="card">
-        <h3 className="card-heading">Add Daily Expense (செலவு பதிவு)</h3>
-        <p className="card-subtext">
-          Enter purchased items &amp; price — net profit/loss updates automatically.
-        </p>
-
-        <form onSubmit={handleAddExpense} className="expense-entry-form">
-          <div>
-            <label className="small-label">WHAT WAS PURCHASED (ITEM NAME)</label>
-            <input
-              type="text"
-              value={itemName}
-              onChange={(e) => setItemName(e.target.value)}
-              placeholder="e.g. Milk, Vegetables, Gas, Chicken..."
-              className="input-field"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="small-label">PRICE (₹)</label>
-            <input
-              type="number"
-              min="1"
-              step="0.01"
-              value={itemPrice}
-              onChange={(e) => setItemPrice(e.target.value)}
-              placeholder="₹ 0.00"
-              className="input-field"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="small-label">DATE</label>
-            <input
-              type="date"
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-              className="input-field"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingExpense}
-            className="btn-primary"
-          >
-            <PlusCircle size={17} />
-            {savingExpense ? 'Adding...' : 'Add Expense'}
-          </button>
-        </form>
-      </section>
-
-      {/* TWO-COLUMN: EXPENSE TABLE & PRINTABLE BILL RECEIPT */}
-      <section className="pnl-two-col">
-        <div className="card no-padding">
+      {/* EXPENSE TABLE & PRINTABLE RECEIPT */}
+      <section className="pnl-two-col" style={{ marginBottom: 0 }}>
+        <div className="card no-padding" style={{ marginBottom: 0 }}>
           <div className="table-header-bar">
-            <h3>Expense List ({filteredExpenses.length})</h3>
+            <h3>Recorded Expenses ({filteredExpenses.length})</h3>
             <button
               type="button"
               onClick={handleExportPnLExcel}
               className="btn-emerald"
             >
               <Download size={15} />
-              Excel (.csv)
+              Export CSV
             </button>
           </div>
 
@@ -833,7 +703,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
             <div className="empty-history-state">
               <p className="bold-text">No expenses recorded for this period</p>
               <p className="muted-text">
-                Use the form above to add daily purchases and expenses.
+                Staff can log daily expenses from the Create Bill screen.
               </p>
             </div>
           ) : (
@@ -842,7 +712,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Item Purchased</th>
+                    <th>Item</th>
+                    <th>Qty</th>
                     <th className="text-right">Price</th>
                     <th className="text-right">Action</th>
                   </tr>
@@ -852,7 +723,11 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                     <tr key={exp.id}>
                       <td className="muted-text">{exp.isoDate}</td>
                       <td className="bold-text">{exp.item}</td>
-                      <td className="text-right bold-text" style={{ color: '#e11d48' }}>
+                      <td className="muted-text">{exp.qty || '-'}</td>
+                      <td
+                        className="text-right bold-text"
+                        style={{ color: '#e11d48' }}
+                      >
                         ₹{Number(exp.amount || 0).toFixed(2)}
                       </td>
                       <td className="text-right">
@@ -873,7 +748,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
           )}
         </div>
 
-        <div className="card">
+        <div className="card" style={{ marginBottom: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -882,7 +757,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
               marginBottom: '12px',
             }}
           >
-            <h3 className="card-heading">P&amp;L Bill Receipt</h3>
+            <h3 className="card-heading">P&amp;L Summary Bill</h3>
             <button
               type="button"
               onClick={() => window.print()}
@@ -890,7 +765,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
               style={{ padding: '9px 14px', fontSize: '13px' }}
             >
               <Printer size={16} />
-              Print Receipt
+              Print
             </button>
           </div>
 
@@ -924,7 +799,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
                 filteredExpenses.map((exp) => (
                   <div key={exp.id} className="pnl-receipt-row">
                     <span>
-                      {exp.item} ({exp.isoDate.slice(5)})
+                      {exp.item}
+                      {exp.qty ? ` (${exp.qty})` : ''} · {exp.isoDate?.slice(5)}
                     </span>
                     <span>₹{Number(exp.amount || 0).toFixed(2)}</span>
                   </div>
@@ -934,7 +810,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
 
             <div className="dashed-top">
               <div className="pnl-receipt-row">
-                <span>TOTAL SALES INCOME ({filteredSales.length} Bills):</span>
+                <span>TOTAL SALES ({filteredSales.length} Bills):</span>
                 <span style={{ fontWeight: '700' }}>
                   +₹{totalIncome.toFixed(2)}
                 </span>

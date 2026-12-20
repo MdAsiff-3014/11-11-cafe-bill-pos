@@ -7,6 +7,11 @@ const expenseSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    qty: {
+      type: String,
+      default: '1',
+      trim: true,
+    },
     amount: {
       type: Number,
       required: true,
