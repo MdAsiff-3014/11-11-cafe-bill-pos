@@ -157,7 +157,6 @@ export default function BillingPage({
         JSON.stringify(updated)
       );
 
-      // Profit & Loss page cache-உம் உடனே அப்டேட் ஆக
       const allCached = JSON.parse(
         localStorage.getItem('happyHourExpensesCache') || '[]'
       );
@@ -177,7 +176,7 @@ export default function BillingPage({
     }
   };
 
-  const todayTotalExpense = todayExpenses.reduce(
+const todayTotalExpense = todayExpenses.reduce(
     (sum, item) => sum + (Number(item.amount) || 0),
     0
   );
@@ -215,16 +214,9 @@ export default function BillingPage({
     <main className="main-container billing-grid">
       {/* LEFT: MENU SECTION */}
       <section className="menu-section">
-        <div className="card search-card">
-          <div
-            style={{
-              display: 'flex',
-              gap: '8px',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div className="search-box" style={{ flex: 1, minWidth: '180px' }}>
+        <div className="card">
+          <div className="billing-toolbar">
+            <div className="search-box">
               <Search size={16} className="search-icon" />
               <input
                 type="text"
@@ -238,22 +230,9 @@ export default function BillingPage({
             <button
               type="button"
               onClick={() => setShowExpenseModal(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '9px 13px',
-                borderRadius: '10px',
-                border: '1px solid #fecdd3',
-                backgroundColor: '#fff1f2',
-                color: '#be123c',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
+              className="daily-expense-trigger-btn"
             >
-              <Wallet size={15} />
+              <Wallet size={16} />
               Today&apos;s Expenses (₹{todayTotalExpense.toFixed(0)})
             </button>
           </div>
@@ -262,6 +241,7 @@ export default function BillingPage({
             {['All', 'Snacks', 'Beverages', 'Main Course'].map((cat) => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setActiveCategory(cat)}
                 className={`cat-tab ${activeCategory === cat ? 'active' : ''}`}
               >
@@ -288,7 +268,6 @@ export default function BillingPage({
                 }}
                 className={`dish-card ${inCart ? 'in-cart' : ''}`}
                 style={{
-                  position: 'relative',
                   opacity: isAvailable ? 1 : 0.55,
                   cursor: isAvailable ? 'pointer' : 'not-allowed',
                   filter: isAvailable ? 'none' : 'grayscale(75%)',
@@ -300,11 +279,11 @@ export default function BillingPage({
                       position: 'absolute',
                       top: '8px',
                       right: '8px',
-                      backgroundColor: '#dc2626',
+                      backgroundColor: '#be123c',
                       color: '#ffffff',
-                      fontSize: '0.65rem',
-                      fontWeight: 700,
-                      padding: '2px 7px',
+                      fontSize: '10px',
+                      fontWeight: 800,
+                      padding: '2px 8px',
                       borderRadius: '999px',
                       zIndex: 2,
                     }}
@@ -355,7 +334,7 @@ export default function BillingPage({
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div className="form-stack">
             <input
               type="text"
               value={customerName}
@@ -388,6 +367,7 @@ export default function BillingPage({
 
                   <div className="qty-controls">
                     <button
+                      type="button"
                       onClick={() => updateQty(item.id, -1)}
                       className="qty-btn"
                     >
@@ -395,6 +375,7 @@ export default function BillingPage({
                     </button>
                     <span className="qty-value">{item.qty}</span>
                     <button
+                      type="button"
                       onClick={() => updateQty(item.id, 1)}
                       className="qty-btn plus"
                     >
@@ -408,15 +389,16 @@ export default function BillingPage({
             )}
           </div>
 
-          {/* DINING VS TAKE HOME (+₹15) */}
+ {/* DINING VS TAKE HOME (+₹15) */}
           <div className="order-type-box">
             <label className="small-label">ORDER TYPE</label>
             <div className="grid-2">
               <button
                 type="button"
                 onClick={() => setOrderType('Dining')}
-                className={`toggle-btn ${orderType === 'Dining' ? 'active-indigo' : ''
-                  }`}
+                className={`toggle-btn ${
+                  orderType === 'Dining' ? 'active-indigo' : ''
+                }`}
               >
                 <Utensils size={16} />
                 Dining (₹0)
@@ -424,8 +406,9 @@ export default function BillingPage({
               <button
                 type="button"
                 onClick={() => setOrderType('Take Home')}
-                className={`toggle-btn ${orderType === 'Take Home' ? 'active-amber' : ''
-                  }`}
+                className={`toggle-btn ${
+                  orderType === 'Take Home' ? 'active-amber' : ''
+                }`}
               >
                 <Package size={16} />
                 Take Home (+₹15)
@@ -473,6 +456,7 @@ export default function BillingPage({
           {/* ACTION BUTTONS */}
           <div className="bill-actions">
             <button
+              type="button"
               onClick={handleSaveClick}
               disabled={cart.length === 0}
               className="btn-primary flex-1"
@@ -480,7 +464,7 @@ export default function BillingPage({
               <Printer size={16} />
               Save &amp; Print 2 Bills
             </button>
-            <button onClick={clearCart} className="btn-clear">
+            <button type="button" onClick={clearCart} className="btn-clear">
               Clear
             </button>
           </div>
@@ -490,55 +474,25 @@ export default function BillingPage({
       {/* TODAY'S EXPENSES POP-UP MODAL (12:00 AM IST AUTO-RESET) */}
       {showExpenseModal && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-            zIndex: 1000,
-          }}
+          className="modal-backdrop"
           onClick={() => setShowExpenseModal(false)}
         >
           <div
-            className="card"
-            style={{
-              width: '100%',
-              maxWidth: '480px',
-              maxHeight: '88vh',
-              overflowY: 'auto',
-              margin: 0,
-            }}
+            className="modal-box"
+            style={{ maxWidth: '500px' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '10px',
-              }}
-            >
+            <div className="receipt-modal-header">
               <div>
-                <h3 className="card-heading" style={{ margin: 0 }}>
-                  Today&apos;s Shop Expenses
-                </h3>
-                <p className="muted-text" style={{ fontSize: '0.78rem' }}>
+                <h3 className="card-heading">Today&apos;s Shop Expenses</h3>
+                <p className="muted-text">
                   Date: <strong>{todayDateIST}</strong> · Auto-resets at 12:00 AM
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowExpenseModal(false)}
-                style={{
-                  background: '#f1f5f9',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '6px',
-                  cursor: 'pointer',
-                }}
+                className="btn-close"
               >
                 <X size={18} />
               </button>
@@ -547,110 +501,90 @@ export default function BillingPage({
             {/* ENTRY FORM: ITEM, QTY, PRICE */}
             <form
               onSubmit={handleAddTodayExpense}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1.5fr 0.8fr 0.9fr auto',
-                gap: '8px',
-                marginBottom: '14px',
-              }}
+              className="form-stack"
+              style={{ marginBottom: '14px' }}
             >
               <input
                 type="text"
                 value={expItem}
                 onChange={(e) => setExpItem(e.target.value)}
-                placeholder="Item (e.g. Milk)"
+                placeholder="Item (e.g. Milk, Vegetables)"
                 className="input-field"
                 required
               />
-              <input
-                type="text"
-                value={expQty}
-                onChange={(e) => setExpQty(e.target.value)}
-                placeholder="Qty (2L)"
-                className="input-field"
-              />
-              <input
-                type="number"
-                min="1"
-                step="0.01"
-                value={expPrice}
-                onChange={(e) => setExpPrice(e.target.value)}
-                placeholder="Price ₹"
-                className="input-field"
-                required
-              />
-              <button
-                type="submit"
-                disabled={savingExp}
-                className="btn-primary"
-                style={{ padding: '0 12px' }}
-              >
-                <PlusCircle size={16} />
-                {savingExp ? '...' : 'Add'}
-              </button>
+              <div className="grid-3">
+                <input
+                  type="text"
+                  value={expQty}
+                  onChange={(e) => setExpQty(e.target.value)}
+                  placeholder="Qty (2L)"
+                  className="input-field"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={expPrice}
+                  onChange={(e) => setExpPrice(e.target.value)}
+                  placeholder="Price ₹"
+                  className="input-field"
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={savingExp}
+                  className="btn-primary"
+                >
+                  <PlusCircle size={16} />
+                  {savingExp ? '...' : 'Add'}
+                </button>
+              </div>
             </form>
 
             {/* LIVE TABLE OF TODAY'S EXPENSES */}
-            <div
-              style={{
-                border: '1px solid #e2e8f0',
-                borderRadius: '10px',
-                overflow: 'hidden',
-              }}
-            >
-              <table className="sales-table" style={{ width: '100%' }}>
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Qty</th>
-                    <th className="text-right">Price (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {todayExpenses.length === 0 ? (
+            <div className="card no-padding">
+              <div className="table-responsive">
+                <table className="sales-table">
+                  <thead>
                     <tr>
-                      <td
-                        colSpan={3}
-                        style={{
-                          textAlign: 'center',
-                          padding: '18px',
-                          color: '#64748b',
-                        }}
-                      >
-                        No expenses logged today yet.
-                      </td>
+                      <th>Item</th>
+                      <th>Qty</th>
+                      <th className="text-right">Price (₹)</th>
                     </tr>
-                  ) : (
-                    todayExpenses.map((exp) => (
-                      <tr key={exp.id}>
-                        <td className="bold-text">{exp.item}</td>
-                        <td className="muted-text">{exp.qty || '1'}</td>
+                  </thead>
+                  <tbody>
+                    {todayExpenses.length === 0 ? (
+                      <tr>
                         <td
-                          className="text-right bold-text"
-                          style={{ color: '#e11d48' }}
+                          colSpan={3}
+                          className="muted-text"
+                          style={{ textAlign: 'center', padding: '18px' }}
                         >
-                          ₹{Number(exp.amount || 0).toFixed(2)}
+                          No expenses logged today yet.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      todayExpenses.map((exp) => (
+                        <tr key={exp.id}>
+                          <td className="bold-text">{exp.item}</td>
+                          <td className="muted-text">{exp.qty || '1'}</td>
+                          <td
+                            className="text-right bold-text"
+                            style={{ color: '#be123c' }}
+                          >
+                            ₹{Number(exp.amount || 0).toFixed(2)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginTop: '12px',
-                paddingTop: '10px',
-                borderTop: '1px dashed #cbd5e1',
-                fontWeight: 700,
-              }}
-            >
+            <div className="pnl-receipt-total">
               <span>Today&apos;s Total Spent:</span>
-              <span style={{ color: '#e11d48', fontSize: '1.05rem' }}>
+              <span style={{ color: '#be123c' }}>
                 ₹{todayTotalExpense.toFixed(2)}
               </span>
             </div>
@@ -660,3 +594,4 @@ export default function BillingPage({
     </main>
   );
 }
+

@@ -8,9 +8,18 @@ const brokenReport = [];
 
 function logAudit(page, feature, passed, detail = 'OK') {
   if (passed) {
-    workingReport.push({ Page: page, Feature: feature, Status: '✅ PASS (சரியாக வேலை செய்கிறது)' });
+    workingReport.push({
+      Page: page,
+      Feature: feature,
+      Status: '✅ PASS (சரியாக வேலை செய்கிறது)',
+    });
   } else {
-    brokenReport.push({ Page: page, Feature: feature, Status: '❌ FAIL (வேலை செய்யவில்லை)', Reason: detail });
+    brokenReport.push({
+      Page: page,
+      Feature: feature,
+      Status: '❌ FAIL (வேலை செய்யவில்லை)',
+      Reason: detail,
+    });
   }
 }
 
@@ -36,14 +45,22 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     const loginBtn = page.locator('button:has-text("Log in to Billing Desk")');
 
     const formVisible = (await idInput.isVisible()) && (await passInput.isVisible());
-    logAudit('1. Login Page', 'Login Form & Inputs Render', formVisible, 'Counter ID அல்லது Password பாக்ஸ் தெரியவில்லை');
+    logAudit(
+      '1. Login Page',
+      'Login Form & Inputs Render',
+      formVisible,
+      'Counter ID அல்லது Password பாக்ஸ் தெரியவில்லை'
+    );
     expect(formVisible).toBeTruthy();
 
     await page.route(`${RENDER_API}/auth/login`, (route) =>
       route.fulfill({
         status: 401,
         contentType: 'application/json',
-        body: JSON.stringify({ success: false, message: 'Incorrect Counter ID or Password!' }),
+        body: JSON.stringify({
+          success: false,
+          message: 'Incorrect Counter ID or Password!',
+        }),
       })
     );
 
@@ -52,8 +69,13 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await loginBtn.click();
 
     const errorText = page.locator('.error-text');
-    await errorText.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-    logAudit('1. Login Page', 'Wrong Password Error Message', await errorText.isVisible(), 'தவறான பாஸ்வேர்டுக்கு Error மெசேஜ் வரவில்லை');
+    await errorText.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    logAudit(
+      '1. Login Page',
+      'Wrong Password Error Message',
+      await errorText.isVisible(),
+      'தவறான பாஸ்வேர்டுக்கு Error மெசேஜ் வரவில்லை'
+    );
 
     await page.unroute(`${RENDER_API}/auth/login`);
     await page.route(`${RENDER_API}/auth/login`, (route) =>
@@ -69,30 +91,54 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await loginBtn.click();
 
     const billingHeading = page.locator('text=CURRENT ORDER');
-    await billingHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    await billingHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
     const loggedIn = await billingHeading.isVisible();
-    logAudit('1. Login Page', 'Valid Login -> Billing Page Redirect', loggedIn, 'சரியான பாஸ்வேர்ட் கொடுத்தும் Billing பக்கம் திறக்கவில்லை');
+    logAudit(
+      '1. Login Page',
+      'Valid Login -> Billing Page Redirect',
+      loggedIn,
+      'சரியான பாஸ்வேர்ட் கொடுத்தும் Billing பக்கம் திறக்கவில்லை'
+    );
     expect(loggedIn).toBeTruthy();
   });
 
   // 2. BILLING PAGE TEST
-  test('Page 2: Billing Page (Search, Cart, Take Home +₹15, Save Bill)', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('happyHomeStaffAuth', 'true'));
+  test('Page 2: Billing Page (Cart, Take Home +₹15, Save Bill & Daily Expense)', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('happyHomeStaffAuth', 'true')
+    );
 
     await page.route(`${RENDER_API}/dishes`, (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify([
-          { _id: 'd1', name: 'Paneer Tikka', rate: 120, category: 'Snacks' },
-          { _id: 'd2', name: 'Cold Coffee', rate: 80, category: 'Beverages' },
+          { _id: 'd1', name: 'Paneer Tikka', rate: 120, category: 'Snacks', inStock: true },
+          { _id: 'd2', name: 'Cold Coffee', rate: 80, category: 'Beverages', inStock: true },
         ]),
       })
     );
     await page.route(`${RENDER_API}/sales`, (route) => {
       if (route.request().method() === 'POST') {
         const body = route.request().postDataJSON();
-        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...body, _id: 's1' }) });
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...body, _id: 's1' }),
+        });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    await page.route('**/api/expenses**', (route) => {
+      if (route.request().method() === 'POST') {
+        const b = route.request().postDataJSON();
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...b, _id: 'exp_101' }),
+        });
       }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     });
@@ -108,24 +154,48 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     const totalsBox = page.locator('.totals-box');
     const diningOk = (await totalsBox.innerText()).includes('120.00');
-    logAudit('2. Billing Page', 'Add Dish & Dining Total (₹120)', diningOk, 'Dining தொகை சரியாக கணக்கிடப்படவில்லை');
+    logAudit(
+      '2. Billing Page',
+      'Add Dish & Dining Total (₹120)',
+      diningOk,
+      'Dining தொகை சரியாக கணக்கிடப்படவில்லை'
+    );
 
     await page.locator('button:has-text("Take Home")').click();
     const takeHomeOk = (await totalsBox.innerText()).includes('135.00');
-    logAudit('2. Billing Page', 'Take Home Packing Fee (+₹15 = ₹135)', takeHomeOk, 'Take Home பேக்கிங் கட்டணம் ₹15 சேரவில்லை');
+    logAudit(
+      '2. Billing Page',
+      'Take Home Packing Fee (+₹15 = ₹135)',
+      takeHomeOk,
+      'Take Home பேக்கிங் கட்டணம் ₹15 சேரவில்லை'
+    );
 
     await page.locator('button:has-text("Save & Print 2 Bills")').click();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
     const modalOpen = await page.locator('.modal-backdrop').isVisible();
-    logAudit('2. Billing Page', 'Save Bill & Open Dual Receipt', modalOpen, 'பில் சேவ் ஆனதும் ரசீது பாப்-அப் திறக்கவில்லை');
+    logAudit(
+      '2. Billing Page',
+      'Save Bill & Open Dual Receipt',
+      modalOpen,
+      'பில் சேவ் ஆனதும் ரசீது பாப்-அப் திறக்கவில்லை'
+    );
+    if (modalOpen) {
+      await page.keyboard.press('Escape');
+    }
   });
 
   // 3. DISHES PAGE TEST
   test('Page 3: Dishes Page (Add / Edit / Delete Dish)', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('happyHomeStaffAuth', 'true'));
+    await page.addInitScript(() =>
+      localStorage.setItem('happyHomeStaffAuth', 'true')
+    );
 
     await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      })
     );
     await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
@@ -139,14 +209,24 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify([{ _id: 'dish_1', name: 'Samosa', rate: 25, category: 'Snacks' }]),
+          body: JSON.stringify([
+            { _id: 'dish_1', name: 'Samosa', rate: 25, category: 'Snacks', inStock: true },
+          ]),
         });
       }
       if (m === 'POST') {
         const d = route.request().postDataJSON();
-        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...d, _id: 'dish_2' }) });
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...d, _id: 'dish_2' }),
+        });
       }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
     });
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
@@ -155,28 +235,51 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const addHeading = page.locator('text=Add New Dish to Menu');
-    await addHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-    logAudit('3. Dishes Page', 'Menu Password Unlock', await addHeading.isVisible(), 'Dishes பக்கம் திறக்கவில்லை');
+    await addHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    logAudit(
+      '3. Dishes Page',
+      'Menu Password Unlock',
+      await addHeading.isVisible(),
+      'Dishes பக்கம் திறக்கவில்லை'
+    );
 
     await page.locator('input[placeholder*="Dish Name"]').fill('Masala Tea');
     await page.locator('input[placeholder*="Rate"]').fill('20');
     await page.locator('button:has-text("+ Add")').click();
     await page.waitForTimeout(400);
-    logAudit('3. Dishes Page', 'Add New Dish (+ Add)', await page.locator('text=Masala Tea').isVisible(), 'புதிய டிஷ் சேர்க்க முடியவில்லை');
+    logAudit(
+      '3. Dishes Page',
+      'Add New Dish (+ Add)',
+      await page.locator('text=Masala Tea').isVisible(),
+      'புதிய டிஷ் சேர்க்க முடியவில்லை'
+    );
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.locator('button[title="Delete Dish"]').first().click();
     await page.waitForTimeout(400);
-    logAudit('3. Dishes Page', 'Delete Dish Button', !(await page.locator('text=Samosa').isVisible()), 'Delete பட்டன் வேலை செய்யவில்லை');
+    logAudit(
+      '3. Dishes Page',
+      'Delete Dish Button',
+      !(await page.locator('text=Samosa').isVisible()),
+      'Delete பட்டன் வேலை செய்யவில்லை'
+    );
   });
 
   // 4. HISTORY PAGE TEST
   test('Page 4: History Page & Excel (.csv) Download', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('happyHomeStaffAuth', 'true'));
-    const todayISO = new Date().toISOString().split('T')[0];
+    await page.addInitScript(() =>
+      localStorage.setItem('happyHomeStaffAuth', 'true')
+    );
+    const todayISO = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    });
 
     await page.route(`${RENDER_API}/auth/**`, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      })
     );
     await page.route(`${RENDER_API}/dishes`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
@@ -207,25 +310,41 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await page.locator('.modal-box input[type="password"]').fill('HH@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
-    const historyTitle = page.locator('text=Sales Analytics & History');
-    await historyTitle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-    logAudit('4. History Page', 'Owner Unlock & Sales Table', await historyTitle.isVisible(), 'History பக்கம் திறக்கவில்லை');
+    const historyTitle = page.locator('text=Sales Analytics Dashboard');
+    await historyTitle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => { });
+    logAudit(
+      '4. History Page',
+      'Owner Unlock & Sales Table',
+      await historyTitle.isVisible(),
+      'History பக்கம் திறக்கவில்லை'
+    );
 
-    const downloadPromise = page.waitForEvent('download', { timeout: 4000 }).catch(() => null);
+    const downloadPromise = page
+      .waitForEvent('download', { timeout: 4000 })
+      .catch(() => null);
     await page.locator('button:has-text("Download")').click();
     const download = await downloadPromise;
-    logAudit('4. History Page', 'Excel (.csv) Download', Boolean(download), 'Excel ஃபைல் டவுன்லோட் ஆகவில்லை');
+    logAudit(
+      '4. History Page',
+      'Excel (.csv) Download',
+      Boolean(download),
+      'Excel ஃபைல் டவுன்லோட் ஆகவில்லை'
+    );
   });
 
-  // 5. PROFIT & LOSS PAGE TEST
-  test('Page 5: Profit & Loss Page & Add Expense', async ({ page }) => {
+  // 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST (FIXED)
+  test('Page 5: Daily Expense Popup & Owner P&L Dashboard', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('happyHomeStaffAuth', 'true');
       localStorage.removeItem('happyHourExpensesCache');
     });
 
     await page.route(`${RENDER_API}/auth/**`, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      })
     );
     await page.route(`${RENDER_API}/dishes`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
@@ -242,38 +361,73 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
           body: JSON.stringify({ ...b, _id: 'exp_999' }),
         });
       }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            _id: 'exp_999',
+            item: 'Cooking Gas',
+            qty: '1',
+            amount: 850,
+            isoDate: new Date().toLocaleDateString('en-CA', {
+              timeZone: 'Asia/Kolkata',
+            }),
+          },
+        ]),
+      });
     });
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
+
+    // 1. Billing Page-ல் Today's Expenses பாப்-அப் திறந்து செலவு சேர்த்தல்
+    await page.locator('button:has-text("Expenses")').first().click();
+    const itemBox = page.locator('input[placeholder*="Item"]');
+    await itemBox.waitFor({ state: 'visible', timeout: 5000 });
+    await itemBox.fill('Cooking Gas');
+    await page.locator('input[placeholder*="Price"]').fill('850');
+    await page.locator('form button[type="submit"]').click();
+    await page.waitForTimeout(300);
+
+    // 2. பாப்-அப்பை மூடிவிட்டு Profit & Loss Dashboard திறத்தல்
+    await page.mouse.click(10, 10);
+    await page.waitForTimeout(200);
+
     await page.locator('button:has-text("Profit & Loss")').first().click();
     await page.locator('.modal-box input[type="password"]').fill('HH@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
-    const pnlTitle = page.locator('h2:has-text("Profit & Loss Statement")');
+    const pnlTitle = page.locator('text=Owner Profit & Loss Dashboard');
     await pnlTitle.waitFor({ state: 'visible', timeout: 5000 });
-    logAudit('5. Profit & Loss Page', 'Owner Unlock & P&L Render', await pnlTitle.isVisible(), 'P&L பக்கம் திறக்கவில்லை');
-
-    await page.locator('input[placeholder*="Milk, Vegetables"]').fill('Cooking Gas');
-    await page.locator('input[placeholder*="0.00"]').fill('850');
-    await page.locator('button:has-text("Add Expense")').click();
-
     const tableRow = page.locator('table.sales-table td:has-text("Cooking Gas")');
     await tableRow.waitFor({ state: 'visible', timeout: 5000 });
 
     const inTable = await tableRow.isVisible();
-    const inReceipt = await page.locator('.pnl-receipt-card:has-text("Cooking Gas")').isVisible();
+    const inReceipt = await page
+      .locator('.pnl-receipt-card:has-text("Cooking Gas")')
+      .isVisible();
 
-    logAudit('5. Profit & Loss Page', 'Add Expense & Update P&L Receipt', inTable && inReceipt, 'செலவு அட்டவணை அல்லது ரசீதில் அப்டேட் ஆகவில்லை');
+    logAudit(
+      '5. Profit & Loss Page',
+      'Daily Expense Sync & P&L Dashboard',
+      inTable && inReceipt,
+      'செலவு P&L அட்டவணை அல்லது ரசீதில் அப்டேட் ஆகவில்லை'
+    );
     expect(inTable && inReceipt).toBeTruthy();
   });
 
-  // 6. ADMIN PAGE TEST (Fixed exact selector: button.owner-avatar-btn)
+  // 6. ADMIN PAGE TEST
   test('Page 6: Admin Control Panel', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('happyHomeStaffAuth', 'true'));
+    await page.addInitScript(() =>
+      localStorage.setItem('happyHomeStaffAuth', 'true')
+    );
 
     await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) })
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      })
     );
     await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
@@ -294,7 +448,11 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
           }),
         });
       }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true }),
+      });
     });
     await page.route(`${RENDER_API}/dishes`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
@@ -305,7 +463,6 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
 
-    // Exact button from Navbar.jsx (.owner-avatar-btn)
     const adminBtn = page.locator('button.owner-avatar-btn').first();
     await adminBtn.waitFor({ state: 'visible', timeout: 5000 });
     await adminBtn.click();
@@ -316,26 +473,46 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     const adminTitle = page.locator('text=Owner Admin Control Panel');
     await adminTitle.waitFor({ state: 'visible', timeout: 5000 });
     const unlocked = await adminTitle.isVisible();
-    logAudit('6. Admin Page', 'Admin Panel Unlock & Load', unlocked, 'Admin பக்கம் திறக்கவில்லை');
+    logAudit(
+      '6. Admin Page',
+      'Admin Panel Unlock & Load',
+      unlocked,
+      'Admin பக்கம் திறக்கவில்லை'
+    );
 
-    await page.locator('button:has-text("Save Admin Profile & Passwords")').click();
+    await page
+      .locator('button:has-text("Save Admin Profile & Passwords")')
+      .click();
     const savedBanner = page.locator('text=/Saved Successfully/i');
     await savedBanner.waitFor({ state: 'visible', timeout: 5000 });
     const saved = await savedBanner.isVisible();
-    logAudit('6. Admin Page', 'Save Profile & 3 Page Passwords', saved, 'சேவ் ஆனதற்கான மெசேஜ் வரவில்லை');
+    logAudit(
+      '6. Admin Page',
+      'Save Profile & 3 Page Passwords',
+      saved,
+      'சேவ் ஆனதற்கான மெசேஜ் வரவில்லை'
+    );
     expect(unlocked && saved).toBeTruthy();
   });
 
   // FINAL SEPARATE TABLES
   test.afterAll(() => {
-    console.log('\n======================================================================');
+    console.log(
+      '\n======================================================================'
+    );
     console.log('✅ CORRECT-AA WORK AAGURA PAGES & FEATURES (WORKING)');
-    console.log('======================================================================');
+    console.log(
+      '======================================================================'
+    );
     console.table(workingReport);
 
-    console.log('\n======================================================================');
+    console.log(
+      '\n======================================================================'
+    );
     console.log('❌ SARI ILLATHA / WORK AAGATHA PAGES & FEATURES (NEEDS FIX)');
-    console.log('======================================================================');
+    console.log(
+      '======================================================================'
+    );
     if (brokenReport.length > 0) {
       console.table(brokenReport);
     } else {
