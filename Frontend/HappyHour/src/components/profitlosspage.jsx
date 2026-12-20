@@ -154,6 +154,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   );
   const netProfitLoss = totalIncome - totalExpense;
   const isProfit = netProfitLoss >= 0;
+
+
 const chartSeries = useMemo(() => {
     const map = {};
     filteredSales.forEach((s) => {
@@ -465,7 +467,8 @@ const chartSeries = useMemo(() => {
         </div>
       </section>
 
- {/* 3. SPLIT ANALYTICS PANEL: LEFT CHART + RIGHT P&L RECEIPT */}
+
+ {/* 3. SPLIT ANALYTICS PANEL: LEFT CHART + RIGHT COMPACT NIGHTLY P&L BILL */}
       <section className="dashboard-split-grid">
         <div className="card trading-chart-card">
           <div className="chart-header-row">
@@ -675,53 +678,38 @@ const chartSeries = useMemo(() => {
           )}
         </div>
 
-        {/* RIGHT PANEL: PRINTABLE P&L STATEMENT */}
+        {/* RIGHT PANEL: COMPACT NIGHTLY P&L BILL (ONLY TOTALS) */}
         <div className="card">
           <div className="chart-header-row">
-            <h3 className="card-heading">P&amp;L Statement</h3>
+            <h3 className="card-heading">P&amp;L Bill</h3>
             <button
               type="button"
               onClick={() => window.print()}
               className="btn-primary"
             >
               <Printer size={16} />
-              Print
+              Print Bill
             </button>
           </div>
 
           <div className="pnl-receipt-card">
             <div className="receipt-top-center dashed-bottom">
               <p className="shop-receipt-name">HAPPY HOUR</p>
-              <p className="bold-text">PROFIT &amp; LOSS STATEMENT</p>
+              <p className="bold-text">DAILY PROFIT &amp; LOSS BILL</p>
               <p className="muted-text">{getActiveFilterLabel()}</p>
             </div>
 
             <div>
-              <p className="small-label">EXPENSES BREAKDOWN</p>
-              {filteredExpenses.length === 0 ? (
-                <p className="muted-text">No expenses in this period</p>
-              ) : (
-                filteredExpenses.map((exp) => (
-                  <div key={exp.id} className="pnl-receipt-row">
-                    <span>
-                      {exp.item}
-                      {exp.qty ? ` (${exp.qty})` : ''} · {exp.isoDate?.slice(5)}
-                    </span>
-                    <span className="bold-text">
-                      ₹{Number(exp.amount || 0).toFixed(2)}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="dashed-top">
               <div className="pnl-receipt-row">
-                <span>TOTAL SALES ({filteredSales.length} Bills):</span>
+                <span>TOTAL BILLS:</span>
+                <span className="bold-text">{filteredSales.length}</span>
+              </div>
+              <div className="pnl-receipt-row">
+                <span>TOTAL SALES:</span>
                 <span className="bold-text">+₹{totalIncome.toFixed(2)}</span>
               </div>
               <div className="pnl-receipt-row">
-                <span>TOTAL EXPENSES:</span>
+                <span>TOTAL EXPENSES ({filteredExpenses.length}):</span>
                 <span className="bold-text">-₹{totalExpense.toFixed(2)}</span>
               </div>
               <div className="pnl-receipt-total">
@@ -739,7 +727,7 @@ const chartSeries = useMemo(() => {
         </div>
       </section>
 
-      {/* 4. FULL-WIDTH RECORDED EXPENSES LEDGER TABLE */}
+      {/* 4. FULL-WIDTH RECORDED EXPENSES LEDGER TABLE (DETAILED ITEMS HERE) */}
       <section className="card no-padding">
         <div className="table-header-bar">
           <h3>Recorded Expenses Ledger ({filteredExpenses.length})</h3>
@@ -801,4 +789,3 @@ const chartSeries = useMemo(() => {
     </main>
   );
 }
-
