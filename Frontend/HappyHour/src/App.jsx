@@ -10,7 +10,7 @@ import AdminPage from './components/adminpage';
 import OwnerModal from './components/ownermodel';
 import DualReceiptModal from './components/dualreceiptmodal';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
 export default function App() {
   const [page, setPage] = useState(() => {
