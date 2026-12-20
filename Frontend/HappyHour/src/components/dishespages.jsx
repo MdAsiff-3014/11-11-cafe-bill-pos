@@ -223,8 +223,9 @@ export default function DishesPage({
     }
   };
 
-  return (
+return (
     <main className="main-container narrow-container">
+      {/* ADD / EDIT DISH CARD */}
       <div className="card">
         <h2 className="card-heading">
           {editingId ? 'Edit Dish' : 'Add New Dish to Menu'}
@@ -277,8 +278,8 @@ export default function DishesPage({
                 alignItems: 'center',
                 gap: '6px',
                 cursor: 'pointer',
-                padding: '0.55rem 0.85rem',
-                fontSize: '0.85rem',
+                padding: '9px 14px',
+                fontSize: '13.5px',
                 whiteSpace: 'nowrap',
               }}
             >
@@ -351,11 +352,22 @@ export default function DishesPage({
         </form>
       </div>
 
+      {/* ACTIVE MENU 5-COLUMN TABLE FORMAT */}
       <div className="card no-padding">
         <div className="table-header-bar">
           <h3>Active Menu ({safeDishes.length})</h3>
         </div>
-        <div className="divide-list">
+
+        {/* Table Column Headers */}
+        <div className="active-menu-grid-header">
+          <span>Photo</span>
+          <span>Product</span>
+          <span style={{ textAlign: 'center' }}>Stock</span>
+          <span className="text-right">Price</span>
+          <span style={{ textAlign: 'center' }}>Edit</span>
+        </div>
+
+        <div>
           {safeDishes.map((d) => {
             const dishId = d._id || d.id;
             const dishImage = d.img || d.image;
@@ -364,39 +376,39 @@ export default function DishesPage({
             return (
               <div
                 key={dishId}
-                className="menu-list-row"
-                style={{ opacity: isAvailable ? 1 : 0.65 }}
+                className="active-menu-row"
+                style={{ opacity: isAvailable ? 1 : 0.7 }}
               >
-                <div className="menu-item-left">
+                {/* 1. Full Image Column */}
+                <div>
                   {dishImage ? (
-                    <img src={dishImage} alt={d.name} className="thumb-img" />
+                    <img
+                      src={dishImage}
+                      alt={d.name}
+                      className="menu-col-img"
+                    />
                   ) : (
-                    <div className="thumb-placeholder">
-                      {d.name ? d.name.charAt(0) : '?'}
+                    <div className="menu-col-img-placeholder">
+                      {d.name ? d.name.charAt(0).toUpperCase() : '?'}
                     </div>
                   )}
-                  <div>
-                    <p
-                      className="dish-name"
-                      style={{
-                        textDecoration: isAvailable ? 'none' : 'line-through',
-                      }}
-                    >
-                      {d.name}
-                    </p>
-                    <span className="muted-text">{d.category}</span>
-                  </div>
                 </div>
-                <div
-                  className="menu-item-right"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                    justifyContent: 'flex-end',
-                  }}
-                >
+
+                {/* 2. Product Name & Category Column */}
+                <div className="menu-col-product">
+                  <p
+                    className="dish-name"
+                    style={{
+                      textDecoration: isAvailable ? 'none' : 'line-through',
+                    }}
+                  >
+                    {d.name}
+                  </p>
+                  <span className="muted-text">{d.category}</span>
+                </div>
+
+                {/* 3. Middle In Stock / Out of Stock Column */}
+                <div className="menu-col-stock">
                   <button
                     type="button"
                     onClick={() => handleToggleStock(d)}
@@ -406,16 +418,9 @@ export default function DishesPage({
                         ? 'Click to mark Out of Stock'
                         : 'Click to mark In Stock'
                     }
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: '999px',
-                      border: 'none',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      backgroundColor: isAvailable ? '#dcfce7' : '#fee2e2',
-                      color: isAvailable ? '#166534' : '#991b1b',
-                    }}
+                    className={`stock-toggle-pill ${
+                      isAvailable ? 'in' : 'out'
+                    }`}
                   >
                     {togglingId === dishId
                       ? '...'
@@ -423,29 +428,28 @@ export default function DishesPage({
                       ? 'In Stock'
                       : 'Out of Stock'}
                   </button>
+                </div>
 
-                  <span className="dish-price">₹{d.rate}</span>
+                {/* 4. Price Column */}
+                <div className="menu-col-price">₹{d.rate}</div>
+
+                {/* 5. Stacked Edit (Top) & Delete (Bottom) Actions Column */}
+                <div className="menu-col-actions">
                   <button
                     type="button"
                     onClick={() => handleEditClick(d)}
-                    className="btn-secondary"
+                    className="menu-action-btn edit"
                     title="Edit Dish"
-                    style={{
-                      padding: '6px 8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
                   >
-                    <Pencil size={15} />
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(d)}
-                    className="btn-icon-danger"
+                    className="menu-action-btn delete"
                     title="Delete Dish"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </div>
