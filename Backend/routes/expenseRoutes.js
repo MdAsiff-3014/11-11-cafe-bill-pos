@@ -3,7 +3,7 @@ const router = express.Router();
 const Expense = require('../models/Expense');
 const Settings = require('../models/Settings');
 
-// Owner பாஸ்வேர்ட் சரிபார்ப்பு
+// Verify Owner Password
 const verifyOwnerAccess = async (req, res, next) => {
   try {
     const pass = req.headers['x-access-password'] || req.query.ownerPassword;
@@ -24,7 +24,7 @@ const verifyOwnerAccess = async (req, res, next) => {
   }
 };
 
-// GET /api/expenses -> எல்லா செலவுகளையும் எடுக்க
+// GET /api/expenses -> Fetch all expenses
 router.get('/', verifyOwnerAccess, async (req, res) => {
   try {
     const expenses = await Expense.find().sort({ isoDate: -1, createdAt: -1 });
@@ -34,7 +34,7 @@ router.get('/', verifyOwnerAccess, async (req, res) => {
   }
 });
 
-// POST /api/expenses -> புது செலவு சேர்க்க
+// POST /api/expenses -> Add new expense
 router.post('/', verifyOwnerAccess, async (req, res) => {
   try {
     const { item, qty, amount, isoDate, time } = req.body;
@@ -59,7 +59,7 @@ router.post('/', verifyOwnerAccess, async (req, res) => {
   }
 });
 
-// DELETE /api/expenses/:id -> செலவை நீக்க
+// DELETE /api/expenses/:id -> Delete expense
 router.delete('/:id', verifyOwnerAccess, async (req, res) => {
   try {
     const { id } = req.params;

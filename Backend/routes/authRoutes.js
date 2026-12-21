@@ -3,13 +3,13 @@ const router = express.Router();
 const nodemailer = require('nodemailer');
 const Settings = require('../models/Settings');
 
-// Database-லிருந்து Settings எடுத்தல் (இல்லன்னா Rough Default மதிப்புகளுடன் உருவாக்குதல்)
+// Fetch settings from database (or create with default values if missing)
 async function getOrCreateSettings() {
   let settings = await Settings.findOne({ key: 'main_shop_settings' });
   if (!settings) {
     settings = await Settings.create({
       key: 'main_shop_settings',
-      ownerName: 'Shop Owner',
+      ownerName: 'Cafe Owner',
       ownerEmail: process.env.OWNER_EMAIL || '',
       ownerPhone: process.env.OWNER_PHONE || '',
       ownerPhoto: '',
@@ -87,7 +87,7 @@ router.post(['/verify-role', '/verify'], async (req, res) => {
   }
 });
 
-// GET /api/auth/owner-profile -> Navbar Avatar-க்காக (Password இல்லாம)
+// GET /api/auth/owner-profile -> For Navbar Avatar (without passwords)
 router.get('/owner-profile', async (req, res) => {
   try {
     const settings = await getOrCreateSettings();
@@ -100,7 +100,7 @@ router.get('/owner-profile', async (req, res) => {
   }
 });
 
-// GET /api/auth/settings -> Admin Page-க்கு முழு விவரங்கள்
+// GET /api/auth/settings -> Full settings for Admin Page
 router.get('/settings', async (req, res) => {
   try {
     const settings = await getOrCreateSettings();
@@ -114,7 +114,7 @@ router.get('/settings', async (req, res) => {
   }
 });
 
-// PUT /api/auth/settings -> Admin Page-லிருந்து Profile & 3 Passwords அப்டேட்
+// PUT /api/auth/settings -> Update Profile & 3 Passwords from Admin Page
 router.put('/settings', async (req, res) => {
   try {
     const settings = await getOrCreateSettings();
@@ -130,7 +130,8 @@ router.put('/settings', async (req, res) => {
     } = req.body;
 
     if (ownerName !== undefined) settings.ownerName = ownerName;
-    if (ownerEmail !== undefined) settings.ownerEmail = ownerEmail.trim().toLowerCase();
+    if (ownerEmail !== undefined)
+      settings.ownerEmail = ownerEmail.trim().toLowerCase();
     if (ownerPhone !== undefined) settings.ownerPhone = ownerPhone.trim();
     if (ownerPhoto !== undefined) settings.ownerPhoto = ownerPhoto;
     if (staffId) settings.staffId = staffId.trim().toLowerCase();
@@ -139,13 +140,17 @@ router.put('/settings', async (req, res) => {
     if (ownerPassword) settings.ownerPassword = ownerPassword.trim();
 
     await settings.save();
-    res.json({ success: true, message: 'Settings saved successfully!', settings });
+    res.json({
+      success: true,
+      message: 'Settings saved successfully!',
+      settings,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/auth/forgot-password -> Owner Email அல்லது Phone-க்கு 6-Digit OTP அனுப்புதல்
+// POST /api/auth/forgot-password -> Send 6-Digit OTP to Owner Email or Phone
 router.post('/forgot-password', async (req, res) => {
   try {
     const { identifier } = req.body;
@@ -158,28 +163,31 @@ router.post('/forgot-password', async (req, res) => {
     if (!savedEmail && !savedPhone) {
       return res.status(400).json({
         success: false,
-        message: 'Owner Email/Phone not set yet! Please set them in Admin Page first.',
+        message:
+          'Owner Email/Phone not set yet! Please set them in the Admin Page first.',
       });
     }
 
     const isEmailMatch = savedEmail && cleanInput === savedEmail;
     const isPhoneMatch =
-      savedPhone && cleanInput.replace(/\D/g, '') === savedPhone.replace(/\D/g, '');
+      savedPhone &&
+      cleanInput.replace(/\D/g, '') === savedPhone.replace(/\D/g, '');
 
     if (!isEmailMatch && !isPhoneMatch) {
       return res.status(404).json({
         success: false,
-        message: 'Email ID or Phone Number does not match registered Owner records!',
+        message:
+          'Email ID or Phone Number does not match registered Owner records!',
       });
     }
 
-    // 6-digit OTP உருவாக்கம் (10 நிமிடம் செல்லுபடியாகும்)
+    // Generate 6-digit OTP (valid for 10 minutes)
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     settings.resetOtp = otp;
     settings.resetOtpExpires = new Date(Date.now() + 10 * 60 * 1000);
     await settings.save();
 
-    // Email அனுப்புதல் (SMTP / Gmail .env-ல செட் பண்ணியிருந்தால்)
+    // Send Email (when SMTP / Gmail is configured in .env)
     if (savedEmail && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
       const transporter = nodemailer.createTransport({
         service: 'gmail',
@@ -190,15 +198,15 @@ router.post('/forgot-password', async (req, res) => {
       });
 
       await transporter.sendMail({
-        from: `"Happy Hour POS" <${process.env.EMAIL_USER}>`,
+        from: `"11:11 Cafe POS" <${process.env.EMAIL_USER}>`,
         to: savedEmail,
-        subject: 'Happy Hour POS - Owner Password Reset OTP',
+        subject: '11:11 Cafe POS - Owner Password Reset OTP',
         html: `
           <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h2>Happy Hour POS - Password Reset</h2>
+            <h2 style="color: #0f172a;">11:11 Cafe POS - Password Reset</h2>
             <p>Hello <b>${settings.ownerName}</b>,</p>
             <p>Your 6-digit verification OTP to reset POS passwords is:</p>
-            <h1 style="letter-spacing: 6px; color: #4f46e5;">${otp}</h1>
+            <h1 style="letter-spacing: 6px; color: #1e3a8a;">${otp}</h1>
             <p>This OTP is valid for 10 minutes.</p>
           </div>
         `,
@@ -210,8 +218,8 @@ router.post('/forgot-password', async (req, res) => {
       });
     }
 
-    // Email SMTP இல்லாத பட்சத்தில் (Phone/Local test) OTP-ஐ பதிலில் அனுப்புதல்
-    console.log(`🔐 Happy Hour Owner OTP (${cleanInput}): ${otp}`);
+    // Fallback when Email SMTP is not configured
+    console.log(`🔐 11:11 Cafe Owner OTP (${cleanInput}): ${otp}`);
     return res.json({
       success: true,
       message: `Verified! Your OTP is: ${otp} (Configure EMAIL_USER in .env for email delivery)`,
@@ -221,7 +229,7 @@ router.post('/forgot-password', async (req, res) => {
   }
 });
 
-// POST /api/auth/reset-passwords -> OTP சரிபார்த்து On-the-Spot பாஸ்வேர்டுகள் மாற்றுதல்
+// POST /api/auth/reset-passwords -> Verify OTP & Update Passwords On-the-Spot
 router.post('/reset-passwords', async (req, res) => {
   try {
     const {
@@ -253,7 +261,7 @@ router.post('/reset-passwords', async (req, res) => {
     if (ownerEmail) settings.ownerEmail = ownerEmail.trim().toLowerCase();
     if (ownerPhone) settings.ownerPhone = ownerPhone.trim();
 
-    // OTP பயன்படுத்தப்பட்ட பிறகு அழித்தல்
+    // Clear OTP after use
     settings.resetOtp = '';
     settings.resetOtpExpires = null;
     await settings.save();
@@ -267,16 +275,16 @@ router.post('/reset-passwords', async (req, res) => {
   }
 });
 
-// GET /api/auth/reset-default -> பழைய Admin Data-வை டெலீட் செய்து Dummy Passwords செட் செய்ய
+// GET /api/auth/reset-default -> Clear old Admin Data and set default passwords
 router.get('/reset-default', async (req, res) => {
   try {
     await Settings.deleteMany({});
     const fresh = await getOrCreateSettings();
     res.send(`
-      <h2>✅ Admin Settings Cleared & Reset to Dummy Passwords!</h2>
+      <h2>✅ 11:11 Cafe Admin Settings Reset to Default!</h2>
       <p><b>1. Login Page (Create Bill):</b> ID: <code>${fresh.staffId}</code> | Pass: <code>${fresh.staffPassword}</code></p>
-      <p><b>2. Add Dishes Page:</b> Pass: <code>${fresh.menuPassword}</code></p>
-      <p><b>3. History, Profit & Loss & Admin Page:</b> Pass: <code>${fresh.ownerPassword}</code></p>
+      <p><b>2. Add Menu Page:</b> Pass: <code>${fresh.menuPassword}</code></p>
+      <p><b>3. Sales History, Profit & Loss & Admin Page:</b> Pass: <code>${fresh.ownerPassword}</code></p>
     `);
   } catch (err) {
     res.status(500).send('Reset Error: ' + err.message);

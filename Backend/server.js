@@ -28,18 +28,18 @@ app.use('/api/expenses', expenseRoutes);
 
 // Health Check Route
 app.get('/', (req, res) => {
-  res.send('Happy Hour POS Backend API is running!');
+  res.send('11:11 Cafe POS Backend API is running!');
 });
 
 const PORT = process.env.PORT || 5000;
 
-// MongoDB connect aana pirage server start seithal
+// Start server after MongoDB connects
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log('✅ MongoDB Connected Successfully!');
     app.listen(PORT, () => {
-      console.log(`🚀 Happy Hour Server running on port ${PORT}`);
+      console.log(`🚀 11:11 Cafe Server running on port ${PORT}`);
     });
   })
   .catch((err) => {

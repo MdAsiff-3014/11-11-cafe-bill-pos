@@ -8,15 +8,15 @@ const saleSchema = new mongoose.Schema(
     },
     isoDate: {
       type: String,
-      required: true, // YYYY-MM-DD (Date & Month Filter-க்காக)
+      required: true, // YYYY-MM-DD (for Date & Month Filters)
     },
     date: {
       type: String,
-      required: true, // 16 Dec 2026
+      required: true, // e.g. 21 Dec 2026
     },
     time: {
       type: String,
-      required: true, // 21:22
+      required: true, // e.g. 11:02 pm
     },
     customer: {
       type: String,
@@ -26,9 +26,13 @@ const saleSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    specialInstructions: {
+      type: String,
+      default: '',
+    },
     orderType: {
       type: String,
-      enum: ['Dining', 'Take Home'],
+      enum: ['Dining', 'Takeaway', 'Take Home'],
       required: true,
     },
     packingCharge: {

@@ -4,12 +4,12 @@ const XLSX = require('xlsx');
 const Sale = require('../models/Sale');
 const Settings = require('../models/Settings');
 
-// இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD வடிவில் எடுத்தல்
+// Get current date in IST (YYYY-MM-DD)
 const getTodayIST = () => {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 };
 
-// Owner பாஸ்வேர்ட் சரிபார்ப்பு (Dynamic DB Password + .env Fallback)
+// Verify Owner Password (Dynamic DB Password + .env Fallback)
 const verifyOwnerAccess = async (req, res, next) => {
   try {
     const pass = req.headers['x-access-password'] || req.query.ownerPassword;
@@ -30,7 +30,7 @@ const verifyOwnerAccess = async (req, res, next) => {
   }
 };
 
-// GET /api/sales -> எல்லா சேல்ஸ் ஹிஸ்டரியையும் எடுக்க (Owner Only)
+// GET /api/sales -> Fetch all sales history (Owner Only)
 router.get('/', verifyOwnerAccess, async (req, res) => {
   try {
     const sales = await Sale.find().sort({ createdAt: -1 });
@@ -40,7 +40,7 @@ router.get('/', verifyOwnerAccess, async (req, res) => {
   }
 });
 
-// POST /api/sales -> புது பில்லை MongoDB-ல சேவ் பண்ண (தினமும் நைட் 12:00 AM IST-க்கு #1-லிருந்து ரீசெட் ஆகும்)
+// POST /api/sales -> Save new order in MongoDB (resets order # to 1 at 12:00 AM IST)
 router.post('/', async (req, res) => {
   try {
     const todayIso = getTodayIST();
@@ -53,6 +53,7 @@ router.post('/', async (req, res) => {
       ...req.body,
       isoDate: todayIso,
       customerPhone: req.body.customerPhone || '',
+      specialInstructions: req.body.specialInstructions || '',
       billNumber: nextBillNumber,
     });
 
@@ -63,7 +64,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET /api/sales/export -> Filtered அல்லது Full History-யை Excel (.xlsx) ஆக டவுன்லோட் பண்ண
+// GET /api/sales/export -> Download Filtered or Full History as Excel (.xlsx)
 router.get('/export', verifyOwnerAccess, async (req, res) => {
   try {
     const { from, to, month } = req.query;
@@ -78,7 +79,7 @@ router.get('/export', verifyOwnerAccess, async (req, res) => {
     const sales = await Sale.find(query).sort({ createdAt: -1 });
 
     const excelRows = sales.map((s) => ({
-      'Bill No': `#${s.billNumber}`,
+      'Order No': `#${s.billNumber}`,
       Date: s.date,
       Time: s.time,
       Customer: s.customer,
@@ -86,20 +87,21 @@ router.get('/export', verifyOwnerAccess, async (req, res) => {
       'Order Type': s.orderType,
       Payment: s.payment,
       Items: s.items.map((i) => `${i.name} x ${i.qty}`).join(', '),
+      'Special Instructions': s.specialInstructions || '-',
       'Subtotal (₹)': s.subtotal,
-      'Packing Charge (₹)': s.packingCharge,
+      'Takeaway Charge (₹)': s.packingCharge,
       'Grand Total (₹)': s.total,
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(excelRows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Happy Hour Sales');
+    XLSX.utils.book_append_sheet(workbook, worksheet, '11:11 Cafe Sales');
 
     const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="Happy_Hour_Sales.xlsx"'
+      'attachment; filename="11_11_Cafe_Sales.xlsx"'
     );
     res.setHeader(
       'Content-Type',

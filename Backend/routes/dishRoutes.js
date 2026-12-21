@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Dish = require('../models/Dish');
 
-// GET /api/dishes -> எல்லா டிஷ்களையும் எடுக்க
+// GET /api/dishes -> Fetch all menu items
 router.get('/', async (req, res) => {
   try {
     const dishes = await Dish.find().sort({ createdAt: 1 });
@@ -12,7 +12,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/dishes -> புது டிஷ் ஆட் பண்ண
+// POST /api/dishes -> Add new menu item
 router.post('/', async (req, res) => {
   try {
     const { name, rate, category, img, image, inStock } = req.body;
@@ -32,7 +32,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /api/dishes/:id -> இருக்கும் டிஷ்யை எடிட்/அப்டேட் பண்ண
+// PUT /api/dishes/:id -> Edit/update existing menu item
 router.put('/:id', async (req, res) => {
   try {
     const { name, rate, category, img, image, inStock } = req.body;
@@ -55,7 +55,7 @@ router.put('/:id', async (req, res) => {
     );
 
     if (!updatedDish) {
-      return res.status(404).json({ error: 'Dish not found' });
+      return res.status(404).json({ error: 'Menu item not found' });
     }
 
     res.json(updatedDish);
@@ -64,15 +64,16 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// PATCH /api/dishes/:id/stock -> Out of Stock / In Stock சுவிட்ச் மாற்ற
+// PATCH /api/dishes/:id/stock -> Toggle Out of Stock / In Stock
 router.patch('/:id/stock', async (req, res) => {
   try {
     const dish = await Dish.findById(req.params.id);
     if (!dish) {
-      return res.status(404).json({ error: 'Dish not found' });
+      return res.status(404).json({ error: 'Menu item not found' });
     }
 
-    dish.inStock = req.body.inStock !== undefined ? req.body.inStock : !dish.inStock;
+    dish.inStock =
+      req.body.inStock !== undefined ? req.body.inStock : !dish.inStock;
     const updatedDish = await dish.save();
     res.json(updatedDish);
   } catch (err) {
@@ -80,14 +81,14 @@ router.patch('/:id/stock', async (req, res) => {
   }
 });
 
-// DELETE /api/dishes/:id -> ஒரு டிஷ்யை நீக்க
+// DELETE /api/dishes/:id -> Delete menu item
 router.delete('/:id', async (req, res) => {
   try {
     const deletedDish = await Dish.findByIdAndDelete(req.params.id);
     if (!deletedDish) {
-      return res.status(404).json({ error: 'Dish not found' });
+      return res.status(404).json({ error: 'Menu item not found' });
     }
-    res.json({ message: 'Dish deleted successfully' });
+    res.json({ message: 'Menu item deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
