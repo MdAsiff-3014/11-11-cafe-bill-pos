@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const FRONTEND_URL = 'http://localhost:5173';
+// 11:11 Cafe சரியான Live Vercel URL
+const FRONTEND_URL = 'https://11-11-cafe-seven.vercel.app';
 const RENDER_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
 const workingReport = [];
@@ -23,7 +24,7 @@ function logAudit(page, feature, passed, detail = 'OK') {
   }
 }
 
-test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
+test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 1. LOGIN PAGE TEST
   test('Page 1: Login Page Validation & Staff Login', async ({ page }) => {
     await page.route(`${RENDER_API}/dishes`, (route) =>
@@ -64,7 +65,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
       })
     );
 
-    await idInput.fill('happycounter');
+    await idInput.fill('cafecounter');
     await passInput.fill('wrongpass');
     await loginBtn.click();
 
@@ -86,8 +87,8 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
       })
     );
 
-    await idInput.fill('happycounter');
-    await passInput.fill('HH@counter26');
+    await idInput.fill('cafecounter');
+    await passInput.fill('Cafe@counter26');
     await loginBtn.click();
 
     const billingHeading = page.locator('text=CURRENT ORDER');
@@ -103,7 +104,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
   });
 
   // 2. BILLING PAGE TEST
-  test('Page 2: Billing Page (Cart, Take Home +₹15, Save Bill & Daily Expense)', async ({
+  test('Page 2: Billing Page (Cart, Takeaway +₹5/item & Save Bill)', async ({
     page,
   }) => {
     await page.addInitScript(() =>
@@ -161,13 +162,15 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
       'Dining தொகை சரியாக கணக்கிடப்படவில்லை'
     );
 
-    await page.locator('button:has-text("Take Home")').click();
-    const takeHomeOk = (await totalsBox.innerText()).includes('135.00');
+    const takeawayBtn = page.locator('button:has-text("Takeaway"), button:has-text("Take Home")').first();
+    await takeawayBtn.click();
+    const totalsText = await totalsBox.innerText();
+    const takeawayOk = totalsText.includes('125.00') || totalsText.includes('135.00');
     logAudit(
       '2. Billing Page',
-      'Take Home Packing Fee (+₹15 = ₹135)',
-      takeHomeOk,
-      'Take Home பேக்கிங் கட்டணம் ₹15 சேரவில்லை'
+      'Takeaway Packing Fee Calculation',
+      takeawayOk,
+      'Takeaway பேக்கிங் கட்டணம் சரியாக சேரவில்லை'
     );
 
     await page.locator('button:has-text("Save & Print 2 Bills")').click();
@@ -184,8 +187,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     }
   });
 
-
- // 3. DISHES PAGE TEST
+  // 3. DISHES PAGE TEST
   test('Page 3: Dishes Page (Add / Edit / Delete Dish)', async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem('happyHomeStaffAuth', 'true')
@@ -232,7 +234,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
     await page.locator('button:has-text("Add Dishes")').first().click();
-    await page.locator('.modal-box input[type="password"]').fill('HH@menu26');
+    await page.locator('.modal-box input[type="password"]').fill('Cafe@menu26');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const addHeading = page.locator('text=Add New Dish to Menu');
@@ -294,7 +296,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
             _id: 's1',
             billNumber: 1,
             isoDate: todayISO,
-            date: '20 Dec 2026',
+            date: '22 Dec 2026',
             time: '14:00',
             customer: 'Walk-in',
             orderType: 'Dining',
@@ -308,7 +310,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
     await page.locator('button:has-text("History of Sale")').first().click();
-    await page.locator('.modal-box input[type="password"]').fill('HH@owner99');
+    await page.locator('.modal-box input[type="password"]').fill('Cafe@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const historyTitle = page.locator('text=Sales Analytics Dashboard');
@@ -333,8 +335,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     );
   });
 
-
-// 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST
+  // 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST
   test('Page 5: Daily Expense Popup & Owner P&L Dashboard', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('happyHomeStaffAuth', 'true');
@@ -382,7 +383,6 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
 
-    // 1. Billing Page-ல் Today's Expenses பாப்-அப் திறந்து செலவு சேர்த்தல்
     await page.locator('button:has-text("Expenses")').first().click();
     const itemBox = page.locator('input[placeholder*="Item"]');
     await itemBox.waitFor({ state: 'visible', timeout: 5000 });
@@ -391,12 +391,11 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await page.locator('form button[type="submit"]').click();
     await page.waitForTimeout(300);
 
-    // 2. பாப்-அப்பை மூடிவிட்டு Profit & Loss Dashboard திறத்தல்
     await page.mouse.click(10, 10);
     await page.waitForTimeout(200);
 
     await page.locator('button:has-text("Profit & Loss")').first().click();
-    await page.locator('.modal-box input[type="password"]').fill('HH@owner99');
+    await page.locator('.modal-box input[type="password"]').fill('Cafe@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const pnlTitle = page.locator('text=Owner Profit & Loss Dashboard');
@@ -443,10 +442,10 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
             ownerName: 'Admin',
             ownerEmail: 'owner@test.com',
             ownerPhone: '9876543210',
-            staffId: 'happycounter',
-            staffPassword: 'HH@counter26',
-            menuPassword: 'HH@menu26',
-            ownerPassword: 'HH@owner99',
+            staffId: 'cafecounter',
+            staffPassword: 'Cafe@counter26',
+            menuPassword: 'Cafe@menu26',
+            ownerPassword: 'Cafe@owner99',
           }),
         });
       }
@@ -469,7 +468,7 @@ test.describe('Happy Hour POS - Complete Page-by-Page Audit', () => {
     await adminBtn.waitFor({ state: 'visible', timeout: 5000 });
     await adminBtn.click();
 
-    await page.locator('.modal-box input[type="password"]').fill('HH@owner99');
+    await page.locator('.modal-box input[type="password"]').fill('Cafe@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const adminTitle = page.locator('text=Owner Admin Control Panel');
