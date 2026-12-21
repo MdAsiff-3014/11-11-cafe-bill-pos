@@ -38,6 +38,7 @@ export default function BillingPage({
   const [activeCategory, setActiveCategory] = useState('All');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [specialInstructions, setSpecialInstructions] = useState('');
   const [orderType, setOrderType] = useState('Dining');
   const [paymentType, setPaymentType] = useState('Cash');
 
@@ -50,7 +51,7 @@ export default function BillingPage({
   const [expPrice, setExpPrice] = useState('');
   const [savingExp, setSavingExp] = useState(false);
 
-  // நைட் 12:00 AM IST ஆனவுடன் தானாகவே தேதி மாறி பழைய எக்ஸ்பென்ஸ் க்ளோஸ் ஆகும்
+  // Auto-reset daily expenses at 12:00 AM IST
   useEffect(() => {
     const timer = setInterval(() => {
       const currentIST = getTodayIST();
@@ -62,7 +63,7 @@ export default function BillingPage({
     return () => clearInterval(timer);
   }, [todayDateIST]);
 
-  // இன்றைய தேதிக்குரிய எக்ஸ்பென்ஸ்களை மட்டும் எடுத்தல்
+  // Load expenses for today's date
   useEffect(() => {
     const loadTodayExpenses = async () => {
       try {
@@ -77,7 +78,7 @@ export default function BillingPage({
             .map((e) => ({ ...e, id: e._id || e.id }));
           setTodayExpenses(onlyToday);
           localStorage.setItem(
-            `happyHourDailyExp_${todayDateIST}`,
+            `cafe1111DailyExp_${todayDateIST}`,
             JSON.stringify(onlyToday)
           );
           return;
@@ -86,7 +87,7 @@ export default function BillingPage({
         console.error('Fetch today expenses error:', err);
       }
 
-      const cached = localStorage.getItem(`happyHourDailyExp_${todayDateIST}`);
+      const cached = localStorage.getItem(`cafe1111DailyExp_${todayDateIST}`);
       if (cached) {
         try {
           setTodayExpenses(JSON.parse(cached));
@@ -108,7 +109,7 @@ export default function BillingPage({
     const numPrice = parseFloat(expPrice);
 
     if (!cleanItem || isNaN(numPrice) || numPrice <= 0 || savingExp) {
-      alert('பொருள் பெயர் மற்றும் சரியான விலையை உள்ளிடவும்!');
+      alert('Please enter a valid item name and price.');
       return;
     }
 
@@ -153,15 +154,15 @@ export default function BillingPage({
       setTodayDateIST(currentIST);
       setTodayExpenses(updated);
       localStorage.setItem(
-        `happyHourDailyExp_${currentIST}`,
+        `cafe1111DailyExp_${currentIST}`,
         JSON.stringify(updated)
       );
 
       const allCached = JSON.parse(
-        localStorage.getItem('happyHourExpensesCache') || '[]'
+        localStorage.getItem('cafe1111ExpensesCache') || '[]'
       );
       localStorage.setItem(
-        'happyHourExpensesCache',
+        'cafe1111ExpensesCache',
         JSON.stringify([savedEntry, ...allCached])
       );
 
@@ -170,21 +171,28 @@ export default function BillingPage({
       setExpPrice('');
     } catch (err) {
       console.error('Save expense error:', err);
-      alert('செலவு சேவ் ஆகவில்லை, மறுபடியும் முயற்சிக்கவும்!');
+      alert('Failed to save expense. Please try again.');
     } finally {
       setSavingExp(false);
     }
   };
 
-const todayTotalExpense = todayExpenses.reduce(
+  const todayTotalExpense = todayExpenses.reduce(
     (sum, item) => sum + (Number(item.amount) || 0),
     0
   );
 
-  const PACKING_FEE = 15;
-  const itemsSubtotal = cart.reduce((acc, item) => acc + item.rate * item.qty, 0);
+  // ₹5 Takeaway charge per item quantity
+  const TAKEAWAY_FEE_PER_ITEM = 5;
+  const totalItemsQty = cart.reduce((acc, item) => acc + item.qty, 0);
+  const itemsSubtotal = cart.reduce(
+    (acc, item) => acc + item.rate * item.qty,
+    0
+  );
   const packingCharge =
-    orderType === 'Take Home' && cart.length > 0 ? PACKING_FEE : 0;
+    orderType === 'Takeaway' && totalItemsQty > 0
+      ? totalItemsQty * TAKEAWAY_FEE_PER_ITEM
+      : 0;
   const grandTotal = itemsSubtotal + packingCharge;
 
   const filteredDishes = dishes.filter((d) => {
@@ -199,6 +207,7 @@ const todayTotalExpense = todayExpenses.reduce(
     onGenerateBills({
       customerName: customerName.trim() || 'Walk-in Customer',
       customerPhone: customerPhone.trim(),
+      specialInstructions: specialInstructions.trim(),
       orderType,
       packingCharge,
       paymentType,
@@ -207,6 +216,7 @@ const todayTotalExpense = todayExpenses.reduce(
     });
     setCustomerName('');
     setCustomerPhone('');
+    setSpecialInstructions('');
     setOrderType('Dining');
   };
 
@@ -222,7 +232,7 @@ const todayTotalExpense = todayExpenses.reduce(
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search dishes by name..."
+                placeholder="Search menu items..."
                 className="input-field search-input"
               />
             </div>
@@ -326,12 +336,10 @@ const todayTotalExpense = todayExpenses.reduce(
         <div className="card bill-card">
           <div className="bill-header">
             <div>
-              <span className="section-tag">CURRENT ORDER</span>
-              <h2 className="bill-title">Bill #{billNumber}</h2>
+              <span className="section-tag">11:11 CAFE · ORDER</span>
+              <h2 className="bill-title">Order #{billNumber}</h2>
             </div>
-            <span className="items-count-badge">
-              {cart.reduce((s, i) => s + i.qty, 0)} Items
-            </span>
+            <span className="items-count-badge">{totalItemsQty} Items</span>
           </div>
 
           <div className="form-stack">
@@ -350,12 +358,19 @@ const todayTotalExpense = todayExpenses.reduce(
               placeholder="Customer Phone Number (Optional)"
               className="input-field"
             />
+            <input
+              type="text"
+              value={specialInstructions}
+              onChange={(e) => setSpecialInstructions(e.target.value)}
+              placeholder="Kitchen Note / Special Instructions (Optional)"
+              className="input-field"
+            />
           </div>
 
           <div className="cart-list">
             {cart.length === 0 ? (
               <div className="empty-cart">
-                Tap any dish on the left to add to bill
+                Tap any item on the left to add to order
               </div>
             ) : (
               cart.map((item) => (
@@ -389,7 +404,7 @@ const todayTotalExpense = todayExpenses.reduce(
             )}
           </div>
 
- {/* DINING VS TAKE HOME (+₹15) */}
+          {/* DINING VS TAKEAWAY (+₹5/item) */}
           <div className="order-type-box">
             <label className="small-label">ORDER TYPE</label>
             <div className="grid-2">
@@ -405,20 +420,20 @@ const todayTotalExpense = todayExpenses.reduce(
               </button>
               <button
                 type="button"
-                onClick={() => setOrderType('Take Home')}
+                onClick={() => setOrderType('Takeaway')}
                 className={`toggle-btn ${
-                  orderType === 'Take Home' ? 'active-amber' : ''
+                  orderType === 'Takeaway' ? 'active-amber' : ''
                 }`}
               >
                 <Package size={16} />
-                Take Home (+₹15)
+                Takeaway (+₹5/item)
               </button>
             </div>
           </div>
 
           {/* PAYMENT MODE */}
           <div>
-            <label className="small-label">PAYMENT MODE</label>
+            <label className="small-label">PAYMENT METHOD</label>
             <div className="grid-3">
               {['Cash', 'UPI', 'Card'].map((mode) => (
                 <button
@@ -439,10 +454,12 @@ const todayTotalExpense = todayExpenses.reduce(
               <span>Items Subtotal</span>
               <span>₹{itemsSubtotal.toFixed(2)}</span>
             </div>
-            {orderType === 'Take Home' && cart.length > 0 && (
+            {orderType === 'Takeaway' && totalItemsQty > 0 && (
               <div className="total-row packing">
-                <span>Take Home Packing Charge</span>
-                <span>+ ₹15.00</span>
+                <span>
+                  Takeaway Charges ({totalItemsQty} × ₹{TAKEAWAY_FEE_PER_ITEM})
+                </span>
+                <span>+ ₹{packingCharge.toFixed(2)}</span>
               </div>
             )}
             <div className="grand-total-row">
@@ -462,7 +479,7 @@ const todayTotalExpense = todayExpenses.reduce(
               className="btn-primary flex-1"
             >
               <Printer size={16} />
-              Save &amp; Print 2 Bills
+              Confirm &amp; Print Bills
             </button>
             <button type="button" onClick={clearCart} className="btn-clear">
               Clear
@@ -484,9 +501,10 @@ const todayTotalExpense = todayExpenses.reduce(
           >
             <div className="receipt-modal-header">
               <div>
-                <h3 className="card-heading">Today&apos;s Shop Expenses</h3>
+                <h3 className="card-heading">Today&apos;s Cafe Expenses</h3>
                 <p className="muted-text">
-                  Date: <strong>{todayDateIST}</strong> · Auto-resets at 12:00 AM
+                  Date: <strong>{todayDateIST}</strong> · Auto-resets at 12:00
+                  AM
                 </p>
               </div>
               <button
@@ -508,7 +526,7 @@ const todayTotalExpense = todayExpenses.reduce(
                 type="text"
                 value={expItem}
                 onChange={(e) => setExpItem(e.target.value)}
-                placeholder="Item (e.g. Milk, Vegetables)"
+                placeholder="Item (e.g. Milk, Coffee Beans)"
                 className="input-field"
                 required
               />
@@ -594,4 +612,3 @@ const todayTotalExpense = todayExpenses.reduce(
     </main>
   );
 }
-

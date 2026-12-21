@@ -1,4 +1,4 @@
-/* ================= 1. RESET & HIGH-CONTRAST BASE ================= */
+/* ================= PART 1 OF 4: RESET, THEME & TOP NAVBAR ================= */
 *,
 *::before,
 *::after {
@@ -8,14 +8,17 @@
 }
 
 :root {
-  --bg-page: #eef2f6;
+  /* 11:11 Cafe Theme: Midnight Blue & Warm White */
+  --bg-page: #faf8f5;
   --bg-card: #ffffff;
-  --border-card: #cbd5e1;
-  --border-subtle: #e2e8f0;
+  --bg-warm-subtle: #f4f1ea;
+  --border-card: #d6d3cb;
+  --border-subtle: #e7e4dc;
   --text-main: #0f172a;
   --text-muted: #475569;
-  --indigo-main: #4338ca;
-  --indigo-hover: #3730a3;
+  --midnight-primary: #0f172a;
+  --midnight-accent: #1e3a8a;
+  --midnight-hover: #172554;
   --emerald-main: #047857;
   --rose-main: #be123c;
   --amber-main: #b45309;
@@ -53,15 +56,15 @@ body,
   }
 }
 
-/* ================= 2. TOP NAVBAR & LIVE CLOCK ================= */
+/* ================= TOP NAVBAR (MIDNIGHT BLUE) & LIVE CLOCK ================= */
 .top-navbar {
   position: sticky;
   top: 0;
   z-index: 40;
   width: 100%;
-  background: #ffffff;
-  border-bottom: 1.5px solid #cbd5e1;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  background: var(--midnight-primary);
+  border-bottom: 2px solid #1e293b;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
 }
 
 .navbar-container {
@@ -95,63 +98,72 @@ body,
 .brand-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 .brand-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #faf8f5;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(67, 56, 202, 0.3);
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.brand-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 @media (min-width: 1200px) {
   .brand-icon {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     border-radius: 12px;
   }
 }
 
 .brand-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   line-height: 1.15;
-  color: #0f172a;
+  color: #faf8f5;
   white-space: nowrap;
 }
 
 @media (min-width: 1200px) {
   .brand-title {
-    font-size: 19px;
+    font-size: 20px;
   }
 }
 
 .brand-subtitle {
   display: block;
   font-size: 9px;
-  font-weight: 800;
-  color: #4338ca;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: #93c5fd;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 @media (min-width: 1200px) {
   .brand-subtitle {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 }
 
 .desktop-nav {
   display: none;
-  background: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
   padding: 4px;
   border-radius: 12px;
   gap: 3px;
@@ -183,7 +195,7 @@ body,
   border-radius: 8px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #334155;
+  color: #cbd5e1;
   background: transparent;
   cursor: pointer;
   white-space: nowrap;
@@ -221,14 +233,14 @@ body,
 }
 
 .nav-btn:hover {
-  color: #0f172a;
-  background: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .nav-btn.active {
-  background: #4338ca;
-  color: #ffffff;
-  box-shadow: 0 3px 8px rgba(67, 56, 202, 0.3);
+  background: #faf8f5;
+  color: var(--midnight-primary);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 
 .lock-icon {
@@ -253,11 +265,11 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #eef2ff;
-  border: 1px solid #a5b4fc;
-  color: #312e81;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #faf8f5;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 5px 8px;
   border-radius: 8px;
   white-space: nowrap;
@@ -311,10 +323,10 @@ body,
   align-items: center;
   gap: 6px;
   padding: 3px 9px 3px 3px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.08);
+  color: #faf8f5;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -324,16 +336,16 @@ body,
 
 .owner-avatar-btn:hover,
 .owner-avatar-btn.active {
-  border-color: #4338ca;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: #93c5fd;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .owner-avatar-circle {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -360,10 +372,10 @@ body,
   align-items: center;
   gap: 5px;
   padding: 7px 10px;
-  border: 1px solid #fecdd3;
+  border: 1px solid rgba(253, 164, 175, 0.4);
   border-radius: 9px;
-  background: #fff1f2;
-  color: #be123c;
+  background: rgba(190, 18, 60, 0.22);
+  color: #fecdd3;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -381,7 +393,8 @@ body,
 }
 
 .btn-lock:hover {
-  background: #ffe4e6;
+  background: rgba(190, 18, 60, 0.38);
+  color: #ffffff;
 }
 
 .hide-mobile {
@@ -394,21 +407,21 @@ body,
   }
 }
 
-/* ================= 3. MOBILE BOTTOM NAV ================= */
+/* ================= PART 2 OF 4: MOBILE NAV, CARDS & BILLING PAGE ================= */
 .mobile-bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   height: 66px;
-  background: #ffffff;
-  border-top: 1.5px solid #cbd5e1;
+  background: var(--midnight-primary);
+  border-top: 1.5px solid #1e293b;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 2px;
   z-index: 40;
-  box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.16);
 }
 
 @media (min-width: 768px) {
@@ -430,7 +443,7 @@ body,
   background: none;
   font-size: 11px;
   font-weight: 700;
-  color: #475569;
+  color: #94a3b8;
   cursor: pointer;
   padding: 4px 2px;
 }
@@ -443,11 +456,11 @@ body,
 }
 
 .mobile-nav-btn.active {
-  color: #4338ca;
-  background: #eef2ff;
+  color: #faf8f5;
+  background: #1e3a8a;
 }
 
-/* ================= 4. CONTAINERS, CARDS & INPUTS ================= */
+/* Containers, Cards & Inputs */
 .main-container {
   max-width: 1440px;
   width: 100%;
@@ -499,7 +512,7 @@ body,
 .card-heading {
   font-size: 17px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 @media (min-width: 640px) {
@@ -510,7 +523,7 @@ body,
 
 .card-subtext {
   font-size: 13px;
-  color: #475569;
+  color: var(--text-muted);
   margin-top: 3px;
 }
 
@@ -518,7 +531,7 @@ body,
   display: block;
   font-size: 11px;
   font-weight: 800;
-  color: #475569;
+  color: var(--text-muted);
   letter-spacing: 0.05em;
   margin-bottom: 5px;
   text-transform: uppercase;
@@ -530,11 +543,11 @@ body,
   min-width: 0;
   padding: 11px 14px;
   border-radius: 11px;
-  border: 1.5px solid #94a3b8;
+  border: 1.5px solid #cbd5e1;
   background: #ffffff;
   font-size: 15px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--midnight-primary);
   outline: none;
   transition: all 0.2s ease;
 }
@@ -545,11 +558,11 @@ body,
 }
 
 .input-field:focus {
-  border-color: #4338ca;
-  box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.16);
+  border-color: var(--midnight-accent);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.14);
 }
 
-/* ================= 5. BILLING PAGE & TODAY'S EXPENSES BAR ================= */
+/* Billing Page Layout */
 .billing-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -572,7 +585,6 @@ body,
   width: 100%;
 }
 
-/* Clean Top Bar for Search + Today's Expenses Button */
 .billing-toolbar {
   display: flex;
   flex-direction: column;
@@ -604,11 +616,10 @@ body,
   pointer-events: none;
 }
 
-.search-input {
-  padding-left: 40px;
+.input-field.search-input {
+  padding-left: 40px !important;
 }
 
-/* Dedicated Responsive Today's Expenses Button */
 .daily-expense-trigger-btn {
   display: inline-flex;
   align-items: center;
@@ -626,7 +637,7 @@ body,
   flex-shrink: 0;
   width: 100%;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(190, 18, 60, 0.1);
+  box-shadow: 0 2px 6px rgba(190, 18, 60, 0.08);
 }
 
 @media (min-width: 560px) {
@@ -656,11 +667,11 @@ body,
 
 .cat-tab {
   padding: 8px 15px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--border-card);
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
-  background: #f8fafc;
+  background: var(--bg-warm-subtle);
   color: #334155;
   cursor: pointer;
   white-space: nowrap;
@@ -670,14 +681,14 @@ body,
 
 .cat-tab:hover {
   background: #e2e8f0;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 .cat-tab.active {
-  background: #4338ca;
-  color: #ffffff;
-  border-color: #4338ca;
-  box-shadow: 0 3px 8px rgba(67, 56, 202, 0.25);
+  background: var(--midnight-primary);
+  color: #faf8f5;
+  border-color: var(--midnight-primary);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
 }
 
 .dishes-grid {
@@ -703,7 +714,7 @@ body,
 .dish-card {
   position: relative;
   background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--border-card);
   border-radius: 15px;
   padding: 10px;
   text-align: left;
@@ -717,13 +728,13 @@ body,
 
 .dish-card:hover {
   transform: translateY(-2px);
-  border-color: #4338ca;
-  box-shadow: 0 8px 18px rgba(67, 56, 202, 0.12);
+  border-color: var(--midnight-accent);
+  box-shadow: 0 8px 18px rgba(30, 58, 138, 0.12);
 }
 
 .dish-card.in-cart {
-  border: 2px solid #4338ca;
-  background: #eef2ff55;
+  border: 2px solid var(--midnight-accent);
+  background: #eff6ff;
 }
 
 .cart-badge {
@@ -733,14 +744,14 @@ body,
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #4338ca;
-  color: #ffffff;
+  background: var(--midnight-primary);
+  color: #faf8f5;
   font-size: 13px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 8px rgba(67, 56, 202, 0.4);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
   z-index: 2;
 }
 
@@ -762,8 +773,8 @@ body,
   width: 100%;
   height: 92px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
-  color: #3730a3;
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: var(--midnight-primary);
   font-size: 26px;
   font-weight: 900;
   display: flex;
@@ -781,7 +792,7 @@ body,
 .dish-name {
   font-size: 14px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
   line-height: 1.3;
   word-break: break-word;
 }
@@ -789,7 +800,7 @@ body,
 .dish-price {
   font-size: 14.5px;
   font-weight: 800;
-  color: #4338ca;
+  color: var(--midnight-accent);
   margin-top: 4px;
 }
 
@@ -804,6 +815,8 @@ body,
   flex-direction: column;
   gap: 14px;
   width: 100%;
+  background: #ffffff;
+  border: 1.5px solid var(--border-card);
 }
 
 @media (min-width: 1024px) {
@@ -817,26 +830,26 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1.5px solid #e2e8f0;
+  border-bottom: 1.5px solid var(--border-subtle);
   padding-bottom: 10px;
 }
 
 .section-tag {
   font-size: 11px;
   font-weight: 800;
-  color: #4338ca;
+  color: var(--midnight-accent);
   letter-spacing: 0.05em;
 }
 
 .bill-title {
   font-size: 21px;
   font-weight: 900;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 .items-count-badge {
-  background: #d1fae5;
-  color: #065f46;
+  background: #dbeafe;
+  color: #1e3a8a;
   font-size: 13px;
   font-weight: 800;
   padding: 5px 11px;
@@ -862,7 +875,7 @@ body,
   justify-content: space-between;
   gap: 8px;
   padding: 10px 4px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .cart-item-info {
@@ -873,7 +886,7 @@ body,
 .cart-item-name {
   font-size: 14px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -882,14 +895,14 @@ body,
 .cart-item-rate {
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .qty-controls {
   display: flex;
   align-items: center;
   gap: 5px;
-  background: #e2e8f0;
+  background: var(--bg-warm-subtle);
   padding: 4px;
   border-radius: 9px;
   flex-shrink: 0;
@@ -901,7 +914,7 @@ body,
   border: none;
   border-radius: 7px;
   background: #ffffff;
-  color: #0f172a;
+  color: var(--midnight-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -909,8 +922,8 @@ body,
 }
 
 .qty-btn.plus {
-  background: #4338ca;
-  color: #ffffff;
+  background: var(--midnight-primary);
+  color: #faf8f5;
 }
 
 .qty-value {
@@ -925,13 +938,13 @@ body,
   text-align: right;
   font-size: 14px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
   flex-shrink: 0;
 }
 
 .order-type-box {
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
+  background: var(--bg-warm-subtle);
+  border: 1.5px solid var(--border-card);
   padding: 10px;
   border-radius: 12px;
 }
@@ -956,7 +969,7 @@ body,
   gap: 6px;
   padding: 10px 8px;
   border-radius: 10px;
-  border: 1.5px solid #94a3b8;
+  border: 1.5px solid #cbd5e1;
   background: #ffffff;
   color: #1e293b;
   font-size: 13px;
@@ -966,25 +979,25 @@ body,
 }
 
 .toggle-btn.active-indigo {
-  background: #4338ca;
-  color: #ffffff;
-  border-color: #4338ca;
+  background: var(--midnight-primary);
+  color: #faf8f5;
+  border-color: var(--midnight-primary);
 }
 
 .toggle-btn.active-amber {
-  background: #d97706;
+  background: #b45309;
   color: #ffffff;
-  border-color: #d97706;
+  border-color: #b45309;
 }
 
 .mode-btn.active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
+  background: var(--midnight-accent);
+  color: #faf8f5;
+  border-color: var(--midnight-accent);
 }
 
 .totals-box {
-  border-top: 1.5px solid #cbd5e1;
+  border-top: 1.5px solid var(--border-card);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
@@ -996,7 +1009,7 @@ body,
   justify-content: space-between;
   font-size: 14px;
   font-weight: 600;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .total-row.packing {
@@ -1011,13 +1024,13 @@ body,
   padding-top: 4px;
   font-size: 16px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 .grand-total-amount {
   font-size: 25px;
   font-weight: 900;
-  color: #4338ca;
+  color: var(--midnight-accent);
 }
 
 .bill-actions {
@@ -1034,18 +1047,18 @@ body,
   padding: 12px 16px;
   border: none;
   border-radius: 11px;
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #faf8f5;
   font-size: 14.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(67, 56, 202, 0.25);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #312e81;
+  background: #172554;
   transform: translateY(-1px);
 }
 
@@ -1060,10 +1073,10 @@ body,
   justify-content: center;
   gap: 6px;
   padding: 11px 15px;
-  border: 1.5px solid #94a3b8;
+  border: 1.5px solid #cbd5e1;
   border-radius: 11px;
   background: #ffffff;
-  color: #0f172a;
+  color: var(--midnight-primary);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -1090,10 +1103,10 @@ body,
   width: 100%;
 }
 
-/* ================= 6. MODERN DASHBOARD GRIDS (HISTORY & P&L) ================= */
+/* ================= PART 3 OF 4: DASHBOARDS, CHARTS, TABLES & MENU ================= */
 .dashboard-header-card {
   background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--border-card);
   border-radius: 16px;
   padding: 16px 20px;
   display: flex;
@@ -1123,7 +1136,7 @@ body,
 }
 
 .indigo-icon {
-  color: #4338ca;
+  color: var(--midnight-accent);
   flex-shrink: 0;
 }
 
@@ -1139,8 +1152,8 @@ body,
   gap: 5px;
   padding: 8px 13px;
   border-radius: 10px;
-  border: 1.5px solid #94a3b8;
-  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  background: var(--bg-warm-subtle);
   color: #1e293b;
   font-size: 13px;
   font-weight: 700;
@@ -1149,15 +1162,15 @@ body,
 }
 
 .filter-pill-btn:hover {
-  background: #eef2ff;
-  border-color: #4338ca;
-  color: #4338ca;
+  background: #dbeafe;
+  border-color: var(--midnight-accent);
+  color: var(--midnight-accent);
 }
 
 .filter-pill-btn.active {
-  background: #4338ca;
-  color: #ffffff;
-  border-color: #4338ca;
+  background: var(--midnight-primary);
+  color: #faf8f5;
+  border-color: var(--midnight-primary);
 }
 
 .filter-inputs-bar {
@@ -1165,7 +1178,7 @@ body,
   grid-template-columns: 1fr;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1.5px solid #e2e8f0;
+  border-top: 1.5px solid var(--border-subtle);
 }
 
 @media (min-width: 640px) {
@@ -1174,7 +1187,6 @@ body,
   }
 }
 
-/* 4-Column Dashboard KPI Grid */
 .dashboard-kpi-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1194,7 +1206,6 @@ body,
   }
 }
 
-/* 2-Column Highlight Strip */
 .owner-highlight-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1208,7 +1219,6 @@ body,
   }
 }
 
-/* 3-Column P&L Summary Strip */
 .pnl-summary-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1222,7 +1232,6 @@ body,
   }
 }
 
-/* 2-Column Dashboard Split (Left Chart / Right Summary or Ledger) */
 .dashboard-split-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1275,7 +1284,7 @@ body,
 .kpi-card,
 .excel-card {
   background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--border-card);
   border-radius: 16px;
   padding: 16px 18px;
   display: flex;
@@ -1294,8 +1303,8 @@ body,
 }
 
 .indigo-highlight {
-  border-left: 5px solid #4338ca;
-  background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+  border-left: 5px solid var(--midnight-accent);
+  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
 }
 
 .rose-highlight {
@@ -1320,8 +1329,8 @@ body,
 }
 
 .indigo-bg {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: #dbeafe;
+  color: var(--midnight-accent);
 }
 
 .rose-bg {
@@ -1344,7 +1353,7 @@ body,
   font-size: 23px;
   font-weight: 900;
   line-height: 1.15;
-  color: #0f172a;
+  color: var(--midnight-primary);
   word-break: break-word;
 }
 
@@ -1364,7 +1373,7 @@ body,
 
 .highlight-amount.indigo,
 .kpi-value.indigo {
-  color: #4338ca;
+  color: var(--midnight-accent);
 }
 
 .highlight-amount.rose,
@@ -1391,7 +1400,7 @@ body,
   background: #065f46;
 }
 
-/* ================= 7. CHARTS, TABLES & RECEIPTS ================= */
+/* Charts & Tables */
 .trading-chart-card {
   width: 100%;
   overflow: hidden;
@@ -1413,9 +1422,9 @@ body,
 }
 
 .chart-live-badge {
-  background: #d1fae5;
-  color: #065f46;
-  border: 1px solid #6ee7b7;
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
   font-size: 12.5px;
   font-weight: 800;
   padding: 5px 12px;
@@ -1454,8 +1463,8 @@ body,
 .trading-svg-wrapper {
   width: 100%;
   overflow: hidden;
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
+  background: var(--bg-warm-subtle);
+  border: 1.5px solid var(--border-card);
   border-radius: 12px;
   padding: 6px 4px;
 }
@@ -1471,9 +1480,9 @@ body,
 .empty-chart-box {
   text-align: center;
   padding: 32px 14px;
-  color: #475569;
-  background: #f8fafc;
-  border: 1.5px dashed #cbd5e1;
+  color: var(--text-muted);
+  background: var(--bg-warm-subtle);
+  border: 1.5px dashed var(--border-card);
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
@@ -1481,8 +1490,8 @@ body,
 
 .table-header-bar {
   padding: 15px 18px;
-  border-bottom: 1.5px solid #cbd5e1;
-  background: #f8fafc;
+  border-bottom: 1.5px solid var(--border-card);
+  background: var(--bg-warm-subtle);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1493,7 +1502,7 @@ body,
 .table-header-bar h3 {
   font-size: 16px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 .desktop-table-view {
@@ -1527,29 +1536,29 @@ body,
 }
 
 .sales-table th {
-  background: #f1f5f9;
+  background: var(--bg-warm-subtle);
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   color: #334155;
-  border-bottom: 1.5px solid #cbd5e1;
+  border-bottom: 1.5px solid var(--border-card);
   white-space: nowrap;
 }
 
 .sales-table td {
   padding: 13px 16px;
-  border-top: 1px solid #e2e8f0;
-  color: #0f172a;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--midnight-primary);
 }
 
 .sales-table tbody tr:hover {
-  background: #f8fafc;
+  background: #faf8f5;
 }
 
 .mobile-sale-item {
   padding: 14px 16px;
-  border-bottom: 1.5px solid #e2e8f0;
+  border-bottom: 1.5px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1564,7 +1573,7 @@ body,
 .mobile-sale-total {
   font-size: 17px;
   font-weight: 900;
-  color: #0f172a;
+  color: var(--midnight-primary);
 }
 
 .mobile-sale-meta {
@@ -1572,7 +1581,7 @@ body,
   flex-wrap: wrap;
   gap: 6px;
   font-size: 13px;
-  color: #475569;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -1599,7 +1608,7 @@ body,
 .bill-id-cell {
   font-weight: 800;
   font-size: 15px;
-  color: #4338ca;
+  color: var(--midnight-accent);
 }
 
 .pill-badge {
@@ -1611,8 +1620,8 @@ body,
 }
 
 .pill-indigo {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: #dbeafe;
+  color: #1e3a8a;
 }
 
 .pill-amber {
@@ -1634,7 +1643,7 @@ body,
 }
 
 .muted-text {
-  color: #475569;
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 500;
 }
@@ -1644,7 +1653,7 @@ body,
   flex-shrink: 0;
 }
 
-/* ================= 8. LOGIN, DISHES, ADMIN & MODALS ================= */
+/* Login, Admin & Active Menu Grid */
 .login-wrapper {
   min-height: 100vh;
   width: 100%;
@@ -1652,16 +1661,17 @@ body,
   align-items: center;
   justify-content: center;
   padding: 16px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
 }
 
 .login-card {
   width: 100%;
   max-width: 410px;
-  background: #ffffff;
+  background: #faf8f5;
   border-radius: 22px;
   padding: 28px 24px;
   border: 1.5px solid #cbd5e1;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
 }
 
 .login-header {
@@ -1670,15 +1680,16 @@ body,
 }
 
 .brand-icon-lg {
-  width: 62px;
-  height: 62px;
+  width: 64px;
+  height: 64px;
   border-radius: 16px;
-  background: #4338ca;
-  color: #ffffff;
+  background: var(--midnight-primary);
+  color: #faf8f5;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 14px;
+  overflow: hidden;
 }
 
 .form-stack {
@@ -1691,7 +1702,7 @@ body,
   display: block;
   font-size: 12px;
   font-weight: 800;
-  color: #475569;
+  color: var(--text-muted);
   margin-bottom: 6px;
 }
 
@@ -1716,56 +1727,6 @@ body,
   }
 }
 
-.menu-list-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 18px;
-  border-bottom: 1px solid #e2e8f0;
-  gap: 12px;
-}
-
-.menu-item-left,
-.menu-item-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.thumb-img {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  object-fit: cover;
-}
-
-.thumb-placeholder {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 18px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-icon-danger {
-  border: none;
-  background: transparent;
-  color: #be123c;
-  padding: 8px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.btn-icon-danger:hover {
-  background: #fff1f2;
-}
-
 .admin-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1784,9 +1745,9 @@ body,
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: #e0e7ff;
-  color: #4338ca;
-  border: 3px solid #a5b4fc;
+  background: #dbeafe;
+  color: var(--midnight-accent);
+  border: 3px solid #93c5fd;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1806,9 +1767,9 @@ body,
   gap: 6px;
   padding: 9px 15px;
   border-radius: 10px;
-  border: 1.5px solid #a5b4fc;
-  background: #eef2ff;
-  color: #3730a3;
+  border: 1.5px solid #93c5fd;
+  background: #eff6ff;
+  color: var(--midnight-accent);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -1817,7 +1778,7 @@ body,
 .forgot-link-btn {
   background: none;
   border: none;
-  color: #4338ca;
+  color: var(--midnight-accent);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -1837,12 +1798,163 @@ body,
   font-weight: 800;
 }
 
-/* Modals & Receipts */
+/* Active Menu 5-Column Grid */
+.active-menu-grid-header,
+.active-menu-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1.4fr) auto auto 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid var(--border-subtle);
+}
+
+@media (min-width: 640px) {
+  .active-menu-grid-header,
+  .active-menu-row {
+    grid-template-columns: 64px minmax(0, 1.8fr) 120px 90px 44px;
+    gap: 14px;
+    padding: 12px 18px;
+  }
+}
+
+.active-menu-grid-header {
+  background: var(--bg-warm-subtle);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1.5px solid var(--border-card);
+}
+
+.active-menu-row:hover {
+  background: #faf8f5;
+}
+
+.menu-col-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-card);
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .menu-col-img {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+.menu-col-img-placeholder {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: #dbeafe;
+  color: var(--midnight-primary);
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .menu-col-img-placeholder {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+.menu-col-product {
+  min-width: 0;
+}
+
+.menu-col-stock {
+  display: flex;
+  justify-content: center;
+}
+
+.stock-toggle-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .stock-toggle-pill {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+}
+
+.stock-toggle-pill.in {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.stock-toggle-pill.out {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.menu-col-price {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--midnight-accent);
+  white-space: nowrap;
+}
+
+.menu-col-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.menu-action-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.menu-action-btn.edit {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.menu-action-btn.edit:hover {
+  background: #eff6ff;
+  border-color: var(--midnight-accent);
+  color: var(--midnight-accent);
+}
+
+.menu-action-btn.delete {
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+}
+
+/* ================= PART 4 OF 4: MODALS, 80MM DUAL RECEIPTS & PRINT ================= */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(15, 23, 42, 0.72);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1862,8 +1974,8 @@ body,
   border-radius: 20px;
   padding: 20px;
   width: 100%;
-  border: 1.5px solid #cbd5e1;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+  border: 1.5px solid var(--border-card);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
   margin: auto 0;
 }
 
@@ -1873,15 +1985,15 @@ body,
 
 .lg-modal {
   max-width: 820px;
-  background: #f1f5f9;
+  background: var(--bg-page);
 }
 
 .shield-icon-box {
   width: 50px;
   height: 50px;
   border-radius: 14px;
-  background: #e0e7ff;
-  color: #4338ca;
+  background: #dbeafe;
+  color: var(--midnight-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1914,10 +2026,12 @@ body,
   cursor: pointer;
 }
 
+/* Screen Preview Grid for Dual Bills */
 .dual-bills-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
+  align-items: start;
 }
 
 @media (min-width: 768px) {
@@ -1930,9 +2044,10 @@ body,
 .receipt-paper,
 .pnl-receipt-card {
   background: #ffffff;
-  border-radius: 16px;
-  padding: 18px;
+  border-radius: 14px;
+  padding: 16px;
   font-family: 'Courier New', Courier, monospace;
+  color: #0f172a;
 }
 
 .dashed-border,
@@ -1946,8 +2061,8 @@ body,
 
 .receipt-top-center {
   text-align: center;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
 }
 
 .dashed-bottom {
@@ -1958,70 +2073,52 @@ body,
   border-bottom: 1px solid #cbd5e1;
 }
 
-.token-tag {
-  background: #0f172a;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 4px 9px;
-  border-radius: 5px;
-}
-
-.order-type-stamp {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 4px 10px;
-  background: #f1f5f9;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.receipt-col-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 800;
-  color: #475569;
-  border-bottom: 1px solid #cbd5e1;
-  padding-bottom: 4px;
-  margin-bottom: 8px;
-}
-
-.token-item-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 800;
-  font-size: 15px;
-  margin-bottom: 6px;
-}
-
-.qty-pill {
-  background: #0f172a;
-  color: #ffffff;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 13px;
+.receipt-logo-img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  margin: 0 auto 6px;
+  display: block;
+  border-radius: 8px;
 }
 
 .shop-receipt-name {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.receipt-gst-line {
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  margin-top: 2px;
 }
 
 .receipt-meta-row {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-  color: #334155;
+  font-size: 12.5px;
+  color: #1e293b;
   margin-top: 4px;
 }
 
 .receipt-mode-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  color: #4338ca;
-  margin-top: 6px;
+  color: var(--midnight-accent);
+  margin-top: 5px;
+}
+
+.receipt-col-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 4px;
+  margin-bottom: 7px;
 }
 
 .customer-item-row,
@@ -2029,7 +2126,7 @@ body,
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .amber-text {
@@ -2039,8 +2136,8 @@ body,
 
 .dashed-top {
   border-top: 1px dashed #94a3b8;
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
 }
 
 .receipt-grand-total,
@@ -2050,15 +2147,70 @@ body,
   font-size: 16px;
   font-weight: 900;
   border-top: 2px solid #0f172a;
-  padding-top: 8px;
-  margin-top: 8px;
+  padding-top: 7px;
+  margin-top: 7px;
 }
 
 .thank-you-text {
   text-align: center;
+  font-size: 11.5px;
+  color: #334155;
+  margin-top: 12px;
+}
+
+/* Compact Kitchen Order Ticket (KOT) Styling */
+.kot-receipt-card {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.token-tag {
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+.order-type-stamp {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  background: #f1f5f9;
+  border: 1px solid #0f172a;
   font-size: 12px;
-  color: #475569;
-  margin-top: 14px;
+  font-weight: 900;
+}
+
+.token-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding: 3px 0;
+  border-bottom: 1px dotted #cbd5e1;
+}
+
+.qty-pill {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.kot-instructions-box {
+  margin-top: 6px;
+  padding: 5px 7px;
+  border: 1px dashed #0f172a;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #faf8f5;
 }
 
 .receipt-modal-footer {
@@ -2075,7 +2227,7 @@ body,
   }
 }
 
-/* ================= 9. ANIMATIONS, 320px MOBILE & PRINT ================= */
+/* Animations & 320px Mobile Fixes */
 @keyframes drawTradingLine {
   to {
     stroke-dashoffset: 0;
@@ -2190,249 +2342,7 @@ body,
   }
 }
 
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  .dual-bills-grid,
-  .dual-bills-grid *,
-  .pnl-receipt-card,
-  .pnl-receipt-card * {
-    visibility: visible !important;
-  }
-  .dual-bills-grid,
-  .pnl-receipt-card {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: 82mm;
-    margin: 0 auto;
-    border: none !important;
-    box-shadow: none !important;
-  }
-  .receipt-page-break {
-    page-break-after: always !important;
-    break-after: page !important;
-  }
-}
-
-/* ================= ACTIVE MENU 5-COLUMN RESPONSIVE TABLE GRID ================= */
-.active-menu-grid-header,
-.active-menu-row {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1.4fr) auto auto 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1.5px solid #e2e8f0;
-}
-
-@media (min-width: 640px) {
-  .active-menu-grid-header,
-  .active-menu-row {
-    grid-template-columns: 64px minmax(0, 1.8fr) 120px 90px 44px;
-    gap: 14px;
-    padding: 12px 18px;
-  }
-}
-
-.active-menu-grid-header {
-  background: #f1f5f9;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #475569;
-  border-bottom: 1.5px solid #cbd5e1;
-}
-
-@media (min-width: 640px) {
-  .active-menu-grid-header {
-    font-size: 12px;
-  }
-}
-
-.active-menu-row:hover {
-  background: #f8fafc;
-}
-
-.menu-col-img {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid #cbd5e1;
-  display: block;
-}
-
-@media (min-width: 640px) {
-  .menu-col-img {
-    width: 60px;
-    height: 60px;
-  }
-}
-
-.menu-col-img-placeholder {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 20px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #c7d2fe;
-}
-
-@media (min-width: 640px) {
-  .menu-col-img-placeholder {
-    width: 60px;
-    height: 60px;
-  }
-}
-
-.menu-col-product {
-  min-width: 0;
-}
-
-.menu-col-product .dish-name {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.25;
-  word-break: break-word;
-}
-
-@media (min-width: 640px) {
-  .menu-col-product .dish-name {
-    font-size: 15px;
-  }
-}
-
-.menu-col-stock {
-  display: flex;
-  justify-content: center;
-}
-
-.stock-toggle-pill {
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 10.5px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  text-align: center;
-  transition: all 0.18s ease;
-}
-
-@media (min-width: 640px) {
-  .stock-toggle-pill {
-    padding: 5px 12px;
-    font-size: 12px;
-  }
-}
-
-.stock-toggle-pill.in {
-  background: #dcfce7;
-  color: #166534;
-  border-color: #86efac;
-}
-
-.stock-toggle-pill.out {
-  background: #fee2e2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-
-.menu-col-price {
-  text-align: right;
-  font-size: 14px;
-  font-weight: 900;
-  color: #4338ca;
-  white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-  .menu-col-price {
-    font-size: 15.5px;
-  }
-}
-
-.menu-col-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-
-.menu-action-btn {
-  width: 30px;
-  height: 28px;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.menu-action-btn.edit {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-}
-
-.menu-action-btn.edit:hover {
-  background: #eef2ff;
-  border-color: #4338ca;
-  color: #4338ca;
-}
-
-.menu-action-btn.delete {
-  border: 1px solid #fecdd3;
-  background: #fff1f2;
-  color: #be123c;
-}
-
-.menu-action-btn.delete:hover {
-  background: #ffe4e6;
-}
-
-@media (max-width: 374px) {
-  .active-menu-grid-header,
-  .active-menu-row {
-    grid-template-columns: 44px minmax(0, 1.3fr) auto auto 32px;
-    gap: 6px;
-    padding: 8px;
-  }
-  .menu-col-img,
-  .menu-col-img-placeholder {
-    width: 44px;
-    height: 44px;
-  }
-  .stock-toggle-pill {
-    padding: 3px 6px;
-    font-size: 9.5px;
-  }
-  .menu-col-price {
-    font-size: 12.5px;
-  }
-  .menu-action-btn {
-    width: 28px;
-    height: 26px;
-  }
-}
-
-/* Fix Search Input Left Padding on 320px Mobile */
-.input-field.search-input {
-  padding-left: 40px !important;
-}
-
-/* ================= APPEND AT BOTTOM OF APP.CSS (EXACT BILL BOX PRINT) ================= */
+/* ================= 80MM THERMAL PRINTER DUAL-BILL & AUTO-CUT ================= */
 @page {
   size: 80mm auto;
   margin: 0;
@@ -2442,46 +2352,97 @@ body,
   html,
   body {
     width: 80mm !important;
+    max-width: 80mm !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .dual-bills-grid,
+  .dual-bills-grid *,
+  .pnl-receipt-card,
+  .pnl-receipt-card * {
+    visibility: visible !important;
+    color: #000000 !important;
+  }
+
+  /* Stack bills vertically for thermal roll instead of side-by-side */
+  .dual-bills-grid {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 0 3mm !important;
+    padding: 0 !important;
+  }
+
+  /* Print 1: Customer Bill (Full 80mm Layout) */
+  .customer-receipt-card {
+    width: 74mm !important;
+    max-width: 74mm !important;
+    padding: 3mm 2mm !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Auto-cut break between Customer Bill (1st) and Kitchen Ticket (2nd) */
+  .receipt-page-break {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  /* Print 2: Compact Kitchen Order Ticket (KOT - Dynamic Height) */
+  .kot-receipt-card {
+    width: 70mm !important;
+    max-width: 70mm !important;
+    padding: 2mm 1.5mm !important;
+    margin: 0 auto !important;
+    border: 1px dashed #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  .kot-receipt-card .shop-receipt-name {
+    font-size: 13px !important;
+  }
+
+  .kot-receipt-card .token-item-row {
+    font-size: 11.5px !important;
+    padding: 2px 0 !important;
+  }
+
+  .kot-receipt-card .qty-pill {
+    background: #000000 !important;
+    color: #ffffff !important;
+    font-size: 11px !important;
+    padding: 1px 5px !important;
   }
 
   .pnl-receipt-card {
     position: fixed !important;
     left: 0 !important;
     top: 0 !important;
-    width: 76mm !important;
-    max-width: 76mm !important;
-    margin: 2mm !important;
-    padding: 4mm !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 2mm 3mm !important;
+    padding: 3mm !important;
     border: 1.5px dashed #000000 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-size: 12px !important;
-    line-height: 1.35 !important;
-  }
-
-  .pnl-receipt-card .shop-receipt-name {
-    font-size: 16px !important;
-  }
-
-  .pnl-receipt-card .pnl-receipt-row {
     font-size: 11.5px !important;
-    padding: 3px 0 !important;
-  }
-
-  .pnl-receipt-card .pnl-receipt-total {
-    font-size: 14px !important;
-    border-top: 1.5px solid #000000 !important;
-    padding-top: 6px !important;
-    margin-top: 6px !important;
-  }
-
-  .pnl-receipt-card .thank-you-text {
-    font-size: 10.5px !important;
-    margin-top: 8px !important;
+    line-height: 1.3 !important;
   }
 }

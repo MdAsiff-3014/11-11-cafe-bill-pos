@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Store, Eye, EyeOff, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Coffee, Eye, EyeOff, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
+
+const CAFE_LOGO_URL = '/1111-logo.png';
 
 export default function Login({ onLoginSuccess, apiBase }) {
   const RAW_API = (
@@ -12,6 +14,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   // Forgot Password / Owner OTP Reset States
   const [forgotMode, setForgotMode] = useState(false);
@@ -51,10 +54,12 @@ export default function Login({ onLoginSuccess, apiBase }) {
       if (res.ok && data.success) {
         onLoginSuccess();
       } else {
-        setError(data.message || 'Incorrect Counter ID or Password!');
+        setError(data.message || 'Incorrect Counter ID or Password.');
       }
     } catch (err) {
-      setError('Server connection error! Please check internet or backend server.');
+      setError(
+        'Server connection error. Please check your internet or backend server.'
+      );
     } finally {
       setLoading(false);
     }
@@ -81,13 +86,15 @@ export default function Login({ onLoginSuccess, apiBase }) {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        setStatusMsg(data.message || 'OTP sent to registered Owner contact!');
+        setStatusMsg(data.message || 'OTP sent to registered Owner contact.');
         setOtpStep(2);
       } else {
-        setError(data.message || 'Email ID or Phone Number does not match Owner records.');
+        setError(
+          data.message || 'Email ID or Phone Number does not match Owner records.'
+        );
       }
     } catch (err) {
-      setError('Server connection failed! Check backend.');
+      setError('Server connection failed. Please check the backend server.');
     } finally {
       setLoading(false);
     }
@@ -133,7 +140,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        alert('Success! Passwords / Owner details updated.');
+        alert('Success! Passwords and Owner details updated.');
         setForgotMode(false);
         setOtpStep(1);
         setOtpCode('');
@@ -144,10 +151,10 @@ export default function Login({ onLoginSuccess, apiBase }) {
         setNewOwnerPhone('');
         setStatusMsg('');
       } else {
-        setError(data.message || 'Invalid or expired OTP!');
+        setError(data.message || 'Invalid or expired OTP.');
       }
     } catch (err) {
-      setError('Failed to update passwords. Try again.');
+      setError('Failed to update passwords. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -158,10 +165,21 @@ export default function Login({ onLoginSuccess, apiBase }) {
       <div className="login-card">
         <div className="login-header">
           <div className="brand-icon-lg">
-            {forgotMode ? <KeyRound size={30} /> : <Store size={32} />}
+            {forgotMode ? (
+              <KeyRound size={30} />
+            ) : !logoError ? (
+              <img
+                src={CAFE_LOGO_URL}
+                alt="11:11 Cafe Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <Coffee size={32} />
+            )}
           </div>
-          <h1>Happy Hour</h1>
-          <p>
+          <h1 style={{ color: '#0f172a' }}>11:11 Cafe</h1>
+          <p style={{ color: '#475569', fontWeight: 600 }}>
             {forgotMode
               ? 'Owner Verification & Password Reset'
               : 'Staff POS Billing Desk Login'}
@@ -313,7 +331,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
             </div>
 
             <div className="form-group">
-              <label>NEW ADD DISHES / MENU PASSWORD (Optional)</label>
+              <label>NEW ADD MENU PASSWORD (Optional)</label>
               <input
                 type="text"
                 value={newMenuPass}
@@ -324,7 +342,7 @@ export default function Login({ onLoginSuccess, apiBase }) {
             </div>
 
             <div className="form-group">
-              <label>NEW OWNER (HISTORY &amp; P&amp;L) PASSWORD (Optional)</label>
+              <label>NEW OWNER (SALES &amp; P&amp;L) PASSWORD (Optional)</label>
               <input
                 type="text"
                 value={newOwnerPass}

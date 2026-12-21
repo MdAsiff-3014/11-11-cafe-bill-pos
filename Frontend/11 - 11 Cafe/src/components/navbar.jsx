@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Store,
+  Coffee,
   ShoppingBag,
   PlusCircle,
   BarChart3,
@@ -12,6 +12,8 @@ import {
   Clock,
 } from 'lucide-react';
 
+const CAFE_LOGO_URL = '/1111-logo.png';
+
 export default function Navbar({
   page,
   setPage,
@@ -20,6 +22,7 @@ export default function Navbar({
   ownerProfile,
 }) {
   const [now, setNow] = useState(() => new Date());
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -41,15 +44,14 @@ export default function Navbar({
     hour12: true,
   });
 
-  // Admin பேஜுக்கு உள்ளே இருக்கும்போது மட்டும் true; வெளியே வந்தால் உடனே false
   const isAdminActive = page === 'admin';
 
-  // கலர் மாற்றம் மட்டும் (எந்த Toggle நகர்வும் இல்லை)
   const adminBtnStyle = isAdminActive
     ? {
         backgroundColor: '#ecfdf5',
+        color: '#065f46',
         border: '1.5px solid #10b981',
-        boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.14)',
+        boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.18)',
         transition: 'background-color 0.2s ease, border-color 0.2s ease',
       }
     : {
@@ -72,16 +74,25 @@ export default function Navbar({
         <div className="navbar-container">
           <div className="brand-box">
             <div className="brand-icon">
-              <Store size={20} />
+              {!logoError ? (
+                <img
+                  src={CAFE_LOGO_URL}
+                  alt="11:11 Cafe"
+                  onError={() => setLogoError(true)}
+                />
+              ) : (
+                <Coffee size={20} />
+              )}
             </div>
             <div>
-              <h1 className="brand-title">Happy Hour</h1>
-              <span className="brand-subtitle">POS BILLING SYSTEM</span>
+              <h1 className="brand-title">11:11 Cafe</h1>
+              <span className="brand-subtitle">CAFE POS SYSTEM</span>
             </div>
           </div>
 
           <nav className="desktop-nav">
             <button
+              type="button"
               onClick={() => setPage('billing')}
               className={`nav-btn ${page === 'billing' ? 'active' : ''}`}
             >
@@ -89,22 +100,25 @@ export default function Navbar({
               Create Bill
             </button>
             <button
+              type="button"
               onClick={() => onProtectedNav('dishes')}
               className={`nav-btn ${page === 'dishes' ? 'active' : ''}`}
             >
               <PlusCircle size={16} />
-              Add Dishes
+              Add Menu
               <Lock size={12} className="lock-icon" />
             </button>
             <button
+              type="button"
               onClick={() => onProtectedNav('history')}
               className={`nav-btn ${page === 'history' ? 'active' : ''}`}
             >
               <BarChart3 size={16} />
-              History of Sale
+              Sales History
               <Lock size={12} className="lock-icon" />
             </button>
             <button
+              type="button"
               onClick={() => onProtectedNav('profit-loss')}
               className={`nav-btn ${page === 'profit-loss' ? 'active' : ''}`}
             >
@@ -124,8 +138,8 @@ export default function Navbar({
               </span>
             </div>
 
-            {/* Owner Admin Profile Avatar Button (No toggle movement, only Green color when active) */}
             <button
+              type="button"
               onClick={() => onProtectedNav('admin')}
               className={`owner-avatar-btn ${isAdminActive ? 'active' : ''}`}
               style={adminBtnStyle}
@@ -156,7 +170,12 @@ export default function Navbar({
               )}
             </button>
 
-            <button onClick={onLock} className="btn-lock" title="Lock / Logout">
+            <button
+              type="button"
+              onClick={onLock}
+              className="btn-lock"
+              title="Lock / Logout"
+            >
               <LogOut size={16} />
               <span className="hide-mobile">Lock</span>
             </button>
@@ -167,6 +186,7 @@ export default function Navbar({
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav">
         <button
+          type="button"
           onClick={() => setPage('billing')}
           className={`mobile-nav-btn ${page === 'billing' ? 'active' : ''}`}
         >
@@ -174,6 +194,7 @@ export default function Navbar({
           <span>Bill</span>
         </button>
         <button
+          type="button"
           onClick={() => onProtectedNav('dishes')}
           className={`mobile-nav-btn ${page === 'dishes' ? 'active' : ''}`}
         >
@@ -181,6 +202,7 @@ export default function Navbar({
           <span>Menu</span>
         </button>
         <button
+          type="button"
           onClick={() => onProtectedNav('history')}
           className={`mobile-nav-btn ${page === 'history' ? 'active' : ''}`}
         >
@@ -188,6 +210,7 @@ export default function Navbar({
           <span>Sales</span>
         </button>
         <button
+          type="button"
           onClick={() => onProtectedNav('profit-loss')}
           className={`mobile-nav-btn ${page === 'profit-loss' ? 'active' : ''}`}
         >
@@ -195,12 +218,14 @@ export default function Navbar({
           <span>P&amp;L</span>
         </button>
         <button
+          type="button"
           onClick={() => onProtectedNav('admin')}
           className={`mobile-nav-btn ${isAdminActive ? 'active' : ''}`}
           style={
             isAdminActive
               ? {
                   backgroundColor: '#ecfdf5',
+                  color: '#065f46',
                   borderRadius: '10px',
                 }
               : {}
@@ -216,3 +241,5 @@ export default function Navbar({
     </>
   );
 }
+
+

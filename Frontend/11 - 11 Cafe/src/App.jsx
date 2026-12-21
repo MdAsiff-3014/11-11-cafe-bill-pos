@@ -14,7 +14,7 @@ const API_BASE = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
 export default function App() {
   const [page, setPage] = useState(() => {
-    return localStorage.getItem('happyHomeStaffAuth') === 'true'
+    return localStorage.getItem('cafe1111StaffAuth') === 'true'
       ? 'billing'
       : 'login';
   });
@@ -31,7 +31,7 @@ export default function App() {
 
   const [ownerProfile, setOwnerProfile] = useState(() => {
     try {
-      const saved = localStorage.getItem('happyHourOwnerProfile');
+      const saved = localStorage.getItem('cafe1111OwnerProfile');
       return saved ? JSON.parse(saved) : { name: 'Admin', photo: '' };
     } catch {
       return { name: 'Admin', photo: '' };
@@ -90,7 +90,7 @@ export default function App() {
             };
             setOwnerProfile(freshProfile);
             localStorage.setItem(
-              'happyHourOwnerProfile',
+              'cafe1111OwnerProfile',
               JSON.stringify(freshProfile)
             );
           }
@@ -130,6 +130,7 @@ export default function App() {
   const handleGenerateBills = async ({
     customerName,
     customerPhone,
+    specialInstructions,
     orderType,
     packingCharge,
     paymentType,
@@ -145,7 +146,12 @@ export default function App() {
       month: 'short',
       year: 'numeric',
     });
-    const timeStr = now.toTimeString().slice(0, 5);
+    const timeStr = now.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
 
     const newSalePayload = {
       billNumber,
@@ -154,6 +160,7 @@ export default function App() {
       time: timeStr,
       customer: customerName,
       customerPhone: customerPhone || '',
+      specialInstructions: specialInstructions || '',
       orderType,
       packingCharge,
       payment: paymentType,
@@ -179,6 +186,8 @@ export default function App() {
         const displaySale = {
           ...savedSale,
           customerPhone: savedSale.customerPhone || customerPhone || '',
+          specialInstructions:
+            savedSale.specialInstructions || specialInstructions || '',
           id: savedSale.billNumber || billNumber,
         };
         setSales((prev) => [displaySale, ...prev]);
@@ -186,21 +195,23 @@ export default function App() {
         setBillNumber((prev) => prev + 1);
         setCart([]);
       } else {
-        alert('பில் சேவ் ஆகவில்லை! Backend சர்வர் ஓடுதா என்று பார்க்கவும்.');
+        alert('Failed to save order. Please check the server connection.');
       }
     } catch (err) {
       console.error('Save bill error:', err);
-      alert('சர்வர் கனெக்ஷன் எரர்! Backend ரன் ஆகுதா என செக் பண்ணவும்.');
+      alert(
+        'Server connection error. Please ensure the backend server is running.'
+      );
     }
   };
 
   const handleLoginSuccess = () => {
-    localStorage.setItem('happyHomeStaffAuth', 'true');
+    localStorage.setItem('cafe1111StaffAuth', 'true');
     setPage('billing');
   };
 
   const handleLock = () => {
-    localStorage.removeItem('happyHomeStaffAuth');
+    localStorage.removeItem('cafe1111StaffAuth');
     setAccessPassword('');
     setPage('login');
   };
@@ -221,8 +232,8 @@ export default function App() {
       />
 
       {loading ? (
-        <div style={{ padding: '2rem', textAlign: 'center' }}>
-          டேட்டா லோட் ஆகிறது...
+        <div style={{ padding: '2rem', textAlign: 'center', fontWeight: 700 }}>
+          Loading 11:11 Cafe POS...
         </div>
       ) : (
         <>
