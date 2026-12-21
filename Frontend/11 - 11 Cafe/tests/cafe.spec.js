@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 const FRONTEND_URL = 'https://11-11-cafe-seven.vercel.app';
-const RENDER_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
 const workingReport = [];
 const brokenReport = [];
@@ -26,13 +25,13 @@ function logAudit(page, feature, passed, detail = 'OK') {
 test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 1. LOGIN PAGE TEST
   test('Page 1: Login Page Validation & Staff Login', async ({ page }) => {
-    await page.route(`${RENDER_API}/dishes`, (route) =>
+    await page.route('**/api/dishes**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/sales`, (route) =>
+    await page.route('**/api/sales**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
+    await page.route('**/api/auth/owner-profile**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     );
 
@@ -40,10 +39,11 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
 
-    const idInput = page.locator('input[type="text"]').first();
-    const passInput = page.locator('input[type="password"]').first();
-    const loginBtn = page.locator('button[type="submit"], button:has-text("Log in")').first();
+    const idInput = page.locator('input[placeholder="Enter Counter ID"]');
+    const passInput = page.locator('input[placeholder="Enter password"]');
+    const loginBtn = page.locator('button:has-text("Log in to Billing Desk")');
 
+    await idInput.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
     const formVisible = (await idInput.isVisible()) && (await passInput.isVisible());
     logAudit(
       '1. Login Page',
@@ -53,13 +53,13 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     );
     expect(formVisible).toBeTruthy();
 
-    await page.route(`${RENDER_API}/auth/login`, (route) =>
+    await page.route('**/api/auth/login**', (route) =>
       route.fulfill({
         status: 401,
         contentType: 'application/json',
         body: JSON.stringify({
           success: false,
-          message: 'Incorrect Counter ID or Password!',
+          message: 'Incorrect Counter ID or Password.',
         }),
       })
     );
@@ -77,8 +77,8 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
       'தவறான பாஸ்வேர்டுக்கு Error மெசேஜ் வரவில்லை'
     );
 
-    await page.unroute(`${RENDER_API}/auth/login`);
-    await page.route(`${RENDER_API}/auth/login`, (route) =>
+    await page.unroute('**/api/auth/login**');
+    await page.route('**/api/auth/login**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -90,8 +90,8 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     await passInput.fill('Cafe@counter26');
     await loginBtn.click();
 
-    const billingHeading = page.locator('text=CURRENT ORDER');
-    await billingHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const billingHeading = page.locator('text=11:11 CAFE · ORDER');
+    await billingHeading.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
     const loggedIn = await billingHeading.isVisible();
     logAudit(
       '1. Login Page',
@@ -103,53 +103,45 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   });
 
   // 2. BILLING PAGE TEST
-  test('Page 2: Billing Page (Cart, Takeaway +₹5/item & Save Bill)', async ({
+  test('Page 2: Billing Page (Cart, Takeaway +₹5/item & Confirm Bill)', async ({
     page,
   }) => {
     await page.addInitScript(() =>
       localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
-    await page.route(`${RENDER_API}/dishes`, (route) =>
+    await page.route('**/api/dishes**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify([
-          { _id: 'd1', name: 'Paneer Tikka', rate: 120, category: 'Snacks', inStock: true },
-          { _id: 'd2', name: 'Cold Coffee', rate: 80, category: 'Beverages', inStock: true },
+          { _id: 'd1', id: 'd1', name: 'Paneer Tikka', rate: 120, category: 'Snacks', inStock: true },
+          { _id: 'd2', id: 'd2', name: 'Cold Coffee', rate: 80, category: 'Beverages', inStock: true },
         ]),
       })
     );
-    await page.route(`${RENDER_API}/sales`, (route) => {
+    await page.route('**/api/sales**', (route) => {
       if (route.request().method() === 'POST') {
         const body = route.request().postDataJSON();
         return route.fulfill({
           status: 201,
           contentType: 'application/json',
-          body: JSON.stringify({ ...body, _id: 's1' }),
+          body: JSON.stringify({ ...body, _id: 's1', billNumber: 1 }),
         });
       }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     });
-    await page.route('**/api/expenses**', (route) => {
-      if (route.request().method() === 'POST') {
-        const b = route.request().postDataJSON();
-        return route.fulfill({
-          status: 201,
-          contentType: 'application/json',
-          body: JSON.stringify({ ...b, _id: 'exp_101' }),
-        });
-      }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-    });
-    await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
+    await page.route('**/api/expenses**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+    );
+    await page.route('**/api/auth/owner-profile**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     );
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
 
     const paneerBtn = page.locator('button.dish-card:has-text("Paneer Tikka")');
-    await paneerBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await paneerBtn.waitFor({ state: 'visible', timeout: 8000 });
     await paneerBtn.click();
 
     const totalsBox = page.locator('.totals-box');
@@ -161,51 +153,48 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
       'Dining தொகை சரியாக கணக்கிடப்படவில்லை'
     );
 
-    const takeawayBtn = page.locator('button:has-text("Takeaway"), button:has-text("Take Home")').first();
-    await takeawayBtn.click();
-    const totalsText = await totalsBox.innerText();
-    const takeawayOk = totalsText.includes('125.00') || totalsText.includes('135.00');
+    await page.locator('button.toggle-btn:has-text("Takeaway")').click();
+    const takeawayOk = (await totalsBox.innerText()).includes('125.00');
     logAudit(
       '2. Billing Page',
-      'Takeaway Packing Fee Calculation',
+      'Takeaway Packing Fee (+₹5/item = ₹125)',
       takeawayOk,
-      'Takeaway பேக்கிங் கட்டணம் சரியாக சேரவில்லை'
+      'Takeaway பேக்கிங் கட்டணம் ₹5 சேரவில்லை'
     );
 
-    await page.locator('button:has-text("Save & Print 2 Bills")').click();
-    await page.waitForTimeout(400);
-    const modalOpen = await page.locator('.modal-backdrop').isVisible();
+    await page.locator('button:has-text("Confirm & Print Bills")').click();
+    const modal = page.locator('.modal-backdrop');
+    await modal.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const modalOpen = await modal.isVisible();
     logAudit(
       '2. Billing Page',
       'Save Bill & Open Dual Receipt',
       modalOpen,
       'பில் சேவ் ஆனதும் ரசீது பாப்-அப் திறக்கவில்லை'
     );
-    if (modalOpen) {
-      await page.keyboard.press('Escape');
-    }
+    expect(diningOk && takeawayOk && modalOpen).toBeTruthy();
   });
 
   // 3. DISHES PAGE TEST
-  test('Page 3: Dishes Page (Add / Edit / Delete Dish)', async ({ page }) => {
+  test('Page 3: Dishes Page (Add / Edit / Delete Item)', async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
-    await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
+    await page.route('**/api/auth/verify-role**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ success: true }),
       })
     );
-    await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
+    await page.route('**/api/auth/owner-profile**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     );
-    await page.route(`${RENDER_API}/sales`, (route) =>
+    await page.route('**/api/sales**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/dishes**`, (route) => {
+    await page.route('**/api/dishes**', (route) => {
       const m = route.request().method();
       if (m === 'GET') {
         return route.fulfill({
@@ -232,39 +221,43 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     });
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
-    await page.locator('button:has-text("Add Dishes")').first().click();
+    await page.locator('button:has-text("Add Menu")').first().click();
     await page.locator('.modal-box input[type="password"]').fill('Cafe@menu26');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
-    const addHeading = page.locator('text=Add New Dish to Menu');
-    await addHeading.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const addHeading = page.locator('text=Add New Item to Menu');
+    await addHeading.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    const menuUnlocked = await addHeading.isVisible();
     logAudit(
       '3. Dishes Page',
       'Menu Password Unlock',
-      await addHeading.isVisible(),
-      'Dishes பக்கம் திறக்கவில்லை'
+      menuUnlocked,
+      'Add Menu பக்கம் திறக்கவில்லை'
     );
 
-    await page.locator('input[placeholder*="Dish Name"]').fill('Masala Tea');
-    await page.locator('input[placeholder*="Rate"]').fill('20');
+    await page.locator('input[placeholder*="Item Name"]').fill('Masala Tea');
+    await page.locator('input[placeholder*="Price"]').fill('20');
     await page.locator('button:has-text("+ Add")').click();
     await page.waitForTimeout(400);
+    const itemAdded = await page.locator('text=Masala Tea').isVisible();
     logAudit(
       '3. Dishes Page',
-      'Add New Dish (+ Add)',
-      await page.locator('text=Masala Tea').isVisible(),
+      'Add New Item (+ Add)',
+      itemAdded,
       'புதிய டிஷ் சேர்க்க முடியவில்லை'
     );
 
     page.once('dialog', (dialog) => dialog.accept());
-    await page.locator('button[title="Delete Dish"]').first().click();
+    await page.locator('button[title="Delete Item"]').first().click();
     await page.waitForTimeout(400);
+    const itemDeleted = !(await page.locator('text=Samosa').isVisible());
     logAudit(
       '3. Dishes Page',
-      'Delete Dish Button',
-      !(await page.locator('text=Samosa').isVisible()),
+      'Delete Item Button',
+      itemDeleted,
       'Delete பட்டன் வேலை செய்யவில்லை'
     );
+    expect(menuUnlocked && itemAdded && itemDeleted).toBeTruthy();
   });
 
   // 4. HISTORY PAGE TEST
@@ -276,17 +269,17 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
       timeZone: 'Asia/Kolkata',
     });
 
-    await page.route(`${RENDER_API}/auth/**`, (route) =>
+    await page.route('**/api/auth/**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ success: true }),
       })
     );
-    await page.route(`${RENDER_API}/dishes`, (route) =>
+    await page.route('**/api/dishes**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/sales`, (route) =>
+    await page.route('**/api/sales**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -308,17 +301,18 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     );
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
-    await page.locator('button:has-text("History of Sale")').first().click();
+    await page.locator('button:has-text("Sales History")').first().click();
     await page.locator('.modal-box input[type="password"]').fill('Cafe@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const historyTitle = page.locator('text=Sales Analytics Dashboard');
-    await historyTitle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    await historyTitle.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    const unlocked = await historyTitle.isVisible();
     logAudit(
       '4. History Page',
       'Owner Unlock & Sales Table',
-      await historyTitle.isVisible(),
-      'History பக்கம் திறக்கவில்லை'
+      unlocked,
+      'Sales History பக்கம் திறக்கவில்லை'
     );
 
     const downloadPromise = page
@@ -326,32 +320,34 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
       .catch(() => null);
     await page.locator('button:has-text("Download")').click();
     const download = await downloadPromise;
+    const downloaded = Boolean(download);
     logAudit(
       '4. History Page',
       'Excel (.csv) Download',
-      Boolean(download),
+      downloaded,
       'Excel ஃபைல் டவுன்லோட் ஆகவில்லை'
     );
+    expect(unlocked && downloaded).toBeTruthy();
   });
 
   // 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST
   test('Page 5: Daily Expense Popup & Owner P&L Dashboard', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('cafe1111StaffAuth', 'true');
-      localStorage.removeItem('happyHourExpensesCache');
+      localStorage.removeItem('cafe1111ExpensesCache');
     });
 
-    await page.route(`${RENDER_API}/auth/**`, (route) =>
+    await page.route('**/api/auth/**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ success: true }),
       })
     );
-    await page.route(`${RENDER_API}/dishes`, (route) =>
+    await page.route('**/api/dishes**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/sales`, (route) =>
+    await page.route('**/api/sales**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
     await page.route('**/api/expenses**', (route) => {
@@ -384,7 +380,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
 
     await page.locator('button:has-text("Expenses")').first().click();
     const itemBox = page.locator('input[placeholder*="Item"]');
-    await itemBox.waitFor({ state: 'visible', timeout: 5000 });
+    await itemBox.waitFor({ state: 'visible', timeout: 8000 });
     await itemBox.fill('Cooking Gas');
     await page.locator('input[placeholder*="Price"]').fill('850');
     await page.locator('form button[type="submit"]').click();
@@ -398,7 +394,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
     const pnlTitle = page.locator('text=Owner Profit & Loss Dashboard');
-    await pnlTitle.waitFor({ state: 'visible', timeout: 5000 });
+    await pnlTitle.waitFor({ state: 'visible', timeout: 8000 });
     const tableRow = page.locator('table.sales-table td:has-text("Cooking Gas")');
     await tableRow.waitFor({ state: 'visible', timeout: 5000 });
 
@@ -422,17 +418,17 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
       localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
-    await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
+    await page.route('**/api/auth/verify-role**', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ success: true }),
       })
     );
-    await page.route(`${RENDER_API}/auth/owner-profile`, (route) =>
+    await page.route('**/api/auth/owner-profile**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     );
-    await page.route(`${RENDER_API}/auth/settings`, (route) => {
+    await page.route('**/api/auth/settings**', (route) => {
       if (route.request().method() === 'GET') {
         return route.fulfill({
           status: 200,
@@ -454,24 +450,24 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
         body: JSON.stringify({ success: true }),
       });
     });
-    await page.route(`${RENDER_API}/dishes`, (route) =>
+    await page.route('**/api/dishes**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
-    await page.route(`${RENDER_API}/sales`, (route) =>
+    await page.route('**/api/sales**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
 
     await page.goto(FRONTEND_URL, { waitUntil: 'domcontentloaded' });
 
     const adminBtn = page.locator('button.owner-avatar-btn').first();
-    await adminBtn.waitFor({ state: 'visible', timeout: 5000 });
+    await adminBtn.waitFor({ state: 'visible', timeout: 8000 });
     await adminBtn.click();
 
     await page.locator('.modal-box input[type="password"]').fill('Cafe@owner99');
     await page.locator('.modal-box button:has-text("Unlock")').click();
 
-    const adminTitle = page.locator('text=Owner Admin Control Panel');
-    await adminTitle.waitFor({ state: 'visible', timeout: 5000 });
+    const adminTitle = page.locator('text=Admin Control Panel');
+    await adminTitle.waitFor({ state: 'visible', timeout: 8000 });
     const unlocked = await adminTitle.isVisible();
     logAudit(
       '6. Admin Page',
