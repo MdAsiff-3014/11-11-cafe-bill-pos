@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-// 11:11 Cafe சரியான Live Vercel URL
 const FRONTEND_URL = 'https://11-11-cafe-seven.vercel.app';
 const RENDER_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
 
@@ -41,9 +40,9 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
 
-    const idInput = page.locator('input[placeholder="Enter Counter ID"]');
-    const passInput = page.locator('input[placeholder="Enter password"]');
-    const loginBtn = page.locator('button:has-text("Log in to Billing Desk")');
+    const idInput = page.locator('input[type="text"]').first();
+    const passInput = page.locator('input[type="password"]').first();
+    const loginBtn = page.locator('button[type="submit"], button:has-text("Log in")').first();
 
     const formVisible = (await idInput.isVisible()) && (await passInput.isVisible());
     logAudit(
@@ -108,7 +107,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
     page,
   }) => {
     await page.addInitScript(() =>
-      localStorage.setItem('happyHomeStaffAuth', 'true')
+      localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
     await page.route(`${RENDER_API}/dishes`, (route) =>
@@ -190,7 +189,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 3. DISHES PAGE TEST
   test('Page 3: Dishes Page (Add / Edit / Delete Dish)', async ({ page }) => {
     await page.addInitScript(() =>
-      localStorage.setItem('happyHomeStaffAuth', 'true')
+      localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
     await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
@@ -271,7 +270,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 4. HISTORY PAGE TEST
   test('Page 4: History Page & Excel (.csv) Download', async ({ page }) => {
     await page.addInitScript(() =>
-      localStorage.setItem('happyHomeStaffAuth', 'true')
+      localStorage.setItem('cafe1111StaffAuth', 'true')
     );
     const todayISO = new Date().toLocaleDateString('en-CA', {
       timeZone: 'Asia/Kolkata',
@@ -338,7 +337,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 5. DAILY EXPENSE POPUP + PROFIT & LOSS DASHBOARD TEST
   test('Page 5: Daily Expense Popup & Owner P&L Dashboard', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('happyHomeStaffAuth', 'true');
+      localStorage.setItem('cafe1111StaffAuth', 'true');
       localStorage.removeItem('happyHourExpensesCache');
     });
 
@@ -420,7 +419,7 @@ test.describe('11:11 Cafe POS - Complete Page-by-Page Audit', () => {
   // 6. ADMIN PAGE TEST
   test('Page 6: Admin Control Panel', async ({ page }) => {
     await page.addInitScript(() =>
-      localStorage.setItem('happyHomeStaffAuth', 'true')
+      localStorage.setItem('cafe1111StaffAuth', 'true')
     );
 
     await page.route(`${RENDER_API}/auth/verify-role`, (route) =>
