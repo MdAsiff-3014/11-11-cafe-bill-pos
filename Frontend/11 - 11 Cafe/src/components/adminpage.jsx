@@ -23,12 +23,14 @@ export default function AdminPage({
   const RAW_API = (
     apiBase ||
     import.meta.env.VITE_API_URL ||
-    'http://localhost:5000'
+    'https://happy-hour-backend-tzhy.onrender.com/api'
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
   // Owner Profile States
-  const [ownerName, setOwnerName] = useState(ownerProfile?.name || 'Shop Owner');
+  const [ownerName, setOwnerName] = useState(
+    ownerProfile?.name || 'Cafe Owner'
+  );
   const [ownerEmail, setOwnerEmail] = useState(ownerProfile?.email || '');
   const [ownerPhone, setOwnerPhone] = useState(ownerProfile?.phone || '');
   const [ownerPhoto, setOwnerPhoto] = useState(ownerProfile?.photo || '');
@@ -49,7 +51,7 @@ export default function AdminPage({
   const [savedBanner, setSavedBanner] = useState('');
   const [error, setError] = useState('');
 
-  // Backend-லிருந்து தற்போதைய Admin Settings எடுத்தல்
+  // Fetch current Admin Settings from backend
   useEffect(() => {
     const fetchSettings = async () => {
       try {
@@ -59,7 +61,7 @@ export default function AdminPage({
         const res = await fetch(`${API_BASE}/auth/settings`, { headers });
         if (res.ok) {
           const data = await res.json();
-          setOwnerName(data.ownerName || 'Shop Owner');
+          setOwnerName(data.ownerName || 'Cafe Owner');
           setOwnerEmail(data.ownerEmail || '');
           setOwnerPhone(data.ownerPhone || '');
           setOwnerPhoto(data.ownerPhoto || '');
@@ -70,11 +72,13 @@ export default function AdminPage({
         }
       } catch (err) {
         console.error('Settings fetch fallback:', err);
-        const cached = localStorage.getItem('happyHourOwnerProfile');
+        const cached =
+          localStorage.getItem('cafe1111OwnerProfile') ||
+          localStorage.getItem('happyHourOwnerProfile');
         if (cached) {
           try {
             const parsed = JSON.parse(cached);
-            setOwnerName(parsed.name || 'Shop Owner');
+            setOwnerName(parsed.name || 'Cafe Owner');
             setOwnerEmail(parsed.email || '');
             setOwnerPhone(parsed.phone || '');
             setOwnerPhoto(parsed.photo || '');
@@ -135,17 +139,24 @@ export default function AdminPage({
     setSavedBanner('');
 
     if (!ownerEmail.trim() && !ownerPhone.trim()) {
-      setError('OTP வசதிக்கு குறைந்தபட்சம் Owner Email ID அல்லது Phone Number உள்ளிடவும்.');
+      setError(
+        'Please enter at least an Owner Email ID or Phone Number for OTP verification.'
+      );
       return;
     }
 
-    if (!staffId.trim() || !staffPassword.trim() || !menuPassword.trim() || !ownerPassword.trim()) {
-      setError('மூன்று பேஜுகளுக்கான Username மற்றும் Password காலியாக இருக்கக் கூடாது.');
+    if (
+      !staffId.trim() ||
+      !staffPassword.trim() ||
+      !menuPassword.trim() ||
+      !ownerPassword.trim()
+    ) {
+      setError('Username and passwords for all 3 sections cannot be empty.');
       return;
     }
 
     const updatedProfile = {
-      name: ownerName.trim() || 'Shop Owner',
+      name: ownerName.trim() || 'Cafe Owner',
       email: ownerEmail.trim(),
       phone: ownerPhone.trim(),
       photo: ownerPhoto,
@@ -173,19 +184,28 @@ export default function AdminPage({
         }),
       });
 
-      // Local cache & Navbar Avatar உடனடி அப்டேட்
-      localStorage.setItem('happyHourOwnerProfile', JSON.stringify(updatedProfile));
+      localStorage.setItem(
+        'cafe1111OwnerProfile',
+        JSON.stringify(updatedProfile)
+      );
       if (onProfileUpdated) {
         onProfileUpdated(updatedProfile, ownerPassword.trim());
       }
 
       if (res.ok) {
-        setSavedBanner('Admin Profile & All 3 Page Passwords Saved Successfully!');
+        setSavedBanner(
+          'Admin Profile & All 3 Page Passwords Saved Successfully!'
+        );
       } else {
-        setSavedBanner('Saved locally! (Connect backend route to sync across devices)');
+        setSavedBanner(
+          'Saved locally! (Connect backend route to sync across devices)'
+        );
       }
     } catch {
-      localStorage.setItem('happyHourOwnerProfile', JSON.stringify(updatedProfile));
+      localStorage.setItem(
+        'cafe1111OwnerProfile',
+        JSON.stringify(updatedProfile)
+      );
       if (onProfileUpdated) {
         onProfileUpdated(updatedProfile, ownerPassword.trim());
       }
@@ -214,9 +234,10 @@ export default function AdminPage({
             <ShieldCheck size={24} />
           </div>
           <div>
-            <h2 className="card-heading">Owner Admin Control Panel</h2>
+            <h2 className="card-heading">11:11 Cafe · Admin Control Panel</h2>
             <p className="card-subtext">
-              Manage Owner Profile, OTP Contact (Email/Phone) &amp; Passwords for all 3 pages.
+              Manage Owner Profile, OTP Contact (Email/Phone) &amp; Passwords for
+              all 3 pages.
             </p>
           </div>
         </div>
@@ -264,7 +285,9 @@ export default function AdminPage({
 
             <label className="upload-pill-btn">
               <Camera size={16} />
-              <span>{ownerPhoto ? 'Change Owner Photo' : 'Upload Owner Photo'}</span>
+              <span>
+                {ownerPhoto ? 'Change Owner Photo' : 'Upload Owner Photo'}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -302,7 +325,10 @@ export default function AdminPage({
 
           <div className="form-group">
             <label>
-              <Phone size={13} style={{ display: 'inline', marginRight: '4px' }} />
+              <Phone
+                size={13}
+                style={{ display: 'inline', marginRight: '4px' }}
+              />
               OWNER PHONE NUMBER (FOR OTP RESET)
             </label>
             <input
@@ -375,12 +401,12 @@ export default function AdminPage({
             </div>
           </div>
 
-          {/* PAGE 2: ADD DISHES / MENU MANAGER */}
+          {/* PAGE 2: ADD MENU ITEMS */}
           <div className="order-type-box form-stack">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <UtensilsCrossed size={16} style={{ color: '#d97706' }} />
               <span className="bold-text" style={{ fontSize: '14px' }}>
-                Page 2: Add Dishes / Menu Manager Password
+                Page 2: Add Menu / Menu Manager Password
               </span>
             </div>
 
@@ -421,7 +447,7 @@ export default function AdminPage({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <KeyRound size={16} className="emerald-icon" />
               <span className="bold-text" style={{ fontSize: '14px' }}>
-                Page 3: Owner Master Password (History, P&amp;L &amp; Admin)
+                Page 3: Owner Master Password (Sales, P&amp;L &amp; Admin)
               </span>
             </div>
 

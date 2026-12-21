@@ -17,7 +17,7 @@ export default function HistoryPage({ sales = [] }) {
   const [filterMode, setFilterMode] = useState('today');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD
+  // Current date in IST (YYYY-MM-DD)
   const todayISO = new Date().toLocaleDateString('en-CA', {
     timeZone: 'Asia/Kolkata',
   });
@@ -38,6 +38,9 @@ export default function HistoryPage({ sales = [] }) {
     return dateStr;
   };
 
+  const isTakeawayOrder = (type) =>
+    type === 'Takeaway' || type === 'Take Home';
+
   const todayRevenue = useMemo(() => {
     return sales
       .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
@@ -53,7 +56,8 @@ export default function HistoryPage({ sales = [] }) {
       const iso = normalizeDate(s.isoDate || s.date);
       let matchesDate = true;
       if (filterMode === 'today') matchesDate = iso === todayISO;
-      else if (filterMode === 'month') matchesDate = iso.startsWith(selectedMonth);
+      else if (filterMode === 'month')
+        matchesDate = iso.startsWith(selectedMonth);
       else if (filterMode === 'dateRange') {
         if (fromDate && iso < fromDate) matchesDate = false;
         if (toDate && iso > toDate) matchesDate = false;
@@ -70,17 +74,25 @@ export default function HistoryPage({ sales = [] }) {
       }
       return true;
     });
-  }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate, searchTerm]);
+  }, [
+    sales,
+    filterMode,
+    todayISO,
+    selectedMonth,
+    fromDate,
+    toDate,
+    searchTerm,
+  ]);
 
   const filteredRevenue = filteredSales.reduce(
     (sum, s) => sum + (Number(s.total) || 0),
     0
   );
   const totalBills = filteredSales.length;
-  const takeHomeCount = filteredSales.filter(
-    (s) => s.orderType === 'Take Home'
+  const takeawayCount = filteredSales.filter((s) =>
+    isTakeawayOrder(s.orderType)
   ).length;
-  const diningCount = totalBills - takeHomeCount;
+  const diningCount = totalBills - takeawayCount;
 
   const paymentStats = useMemo(() => {
     const totals = { Cash: 0, UPI: 0, Card: 0 };
@@ -91,7 +103,7 @@ export default function HistoryPage({ sales = [] }) {
     return totals;
   }, [filteredSales]);
 
-const chartSeries = useMemo(() => {
+  const chartSeries = useMemo(() => {
     const grouped = {};
     filteredSales.forEach((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
@@ -129,12 +141,18 @@ const chartSeries = useMemo(() => {
     });
 
     const linePath = points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .map(
+        (p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      )
       .join(' ');
 
     const areaPath =
       points.length === 1
-        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${points[0].y} L ${points[0].x + 30} ${points[0].y} L ${points[0].x + 30} ${padTop + plotH} Z`
+        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${
+            points[0].y
+          } L ${points[0].x + 30} ${points[0].y} L ${points[0].x + 30} ${
+            padTop + plotH
+          } Z`
         : `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(
             padTop + plotH
           ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(
@@ -163,12 +181,12 @@ const chartSeries = useMemo(() => {
 
   const handleExportExcel = () => {
     if (!filteredSales || filteredSales.length === 0) {
-      alert('Download panna sales records edhuvum illai!');
+      alert('No sales records available to download.');
       return;
     }
 
     const headers = [
-      'Bill #',
+      'Order #',
       'Date',
       'Time',
       'Customer',
@@ -204,7 +222,7 @@ const chartSeries = useMemo(() => {
     const safeLabel = getActiveFilterLabel().replace(/[^a-zA-Z0-9_-]/g, '_');
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Happy_Hour_Sales_${safeLabel}.csv`);
+    link.setAttribute('download', `11_11_Cafe_Sales_${safeLabel}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -221,7 +239,9 @@ const chartSeries = useMemo(() => {
           <div className="filter-title-box">
             <Filter size={20} className="indigo-icon" />
             <div>
-              <h2 className="card-heading">Sales Analytics Dashboard</h2>
+              <h2 className="card-heading">
+                11:11 Cafe · Sales Analytics Dashboard
+              </h2>
               <p className="muted-text">
                 Period: <strong>{getActiveFilterLabel()}</strong> · Overall
                 Revenue: <strong>₹{allTimeRevenue.toFixed(0)}</strong>
@@ -336,10 +356,10 @@ const chartSeries = useMemo(() => {
             <Receipt size={22} />
           </div>
           <div>
-            <p className="small-label">TOTAL BILLS</p>
+            <p className="small-label">TOTAL ORDERS</p>
             <p className="kpi-value">{totalBills}</p>
             <p className="muted-text">
-              Dining: {diningCount} · Parcel: {takeHomeCount}
+              Dining: {diningCount} · Takeaway: {takeawayCount}
             </p>
           </div>
         </div>
@@ -349,18 +369,18 @@ const chartSeries = useMemo(() => {
             <Package size={22} />
           </div>
           <div>
-            <p className="small-label">TAKE HOME ORDERS</p>
-            <p className="kpi-value">{takeHomeCount}</p>
+            <p className="small-label">TAKEAWAY ORDERS</p>
+            <p className="kpi-value">{takeawayCount}</p>
             <p className="muted-text">
               {totalBills > 0
-                ? `${Math.round((takeHomeCount / totalBills) * 100)}% of bills`
-                : '0% of bills'}
+                ? `${Math.round((takeawayCount / totalBills) * 100)}% of orders`
+                : '0% of orders'}
             </p>
           </div>
         </div>
       </section>
 
-{/* 3. SPLIT ANALYTICS PANEL: LEFT TREND GRAPH + RIGHT PAYMENT & EXPORT */}
+      {/* 3. SPLIT ANALYTICS PANEL: LEFT TREND GRAPH + RIGHT PAYMENT & EXPORT */}
       <section className="dashboard-split-grid">
         <div className="card trading-chart-card">
           <div className="chart-header-row">
@@ -391,7 +411,13 @@ const chartSeries = useMemo(() => {
                 className="trading-svg"
               >
                 <defs>
-                  <linearGradient id="tradingAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient
+                    id="tradingAreaGrad"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
                     <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
                     <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
                   </linearGradient>
@@ -404,7 +430,9 @@ const chartSeries = useMemo(() => {
                       chartGeometry.padTop -
                       chartGeometry.padBottom) *
                       ratio;
-                  const labelVal = Math.round(chartGeometry.maxVal * (1 - ratio));
+                  const labelVal = Math.round(
+                    chartGeometry.maxVal * (1 - ratio)
+                  );
                   return (
                     <g key={idx}>
                       <line
@@ -487,7 +515,8 @@ const chartSeries = useMemo(() => {
                         ₹{Math.round(pt.amount)}
                       </text>
                       {(chartGeometry.points.length <= 10 ||
-                        i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                        i % Math.ceil(chartGeometry.points.length / 8) ===
+                          0) && (
                         <text
                           x={pt.x}
                           y={chartGeometry.height - 8}
@@ -602,7 +631,7 @@ const chartSeries = useMemo(() => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search Bill #, Name, Phone..."
+              placeholder="Search Order #, Name, Phone..."
               className="input-field search-input"
             />
           </div>
@@ -613,7 +642,8 @@ const chartSeries = useMemo(() => {
             <Calendar size={36} className="muted-text" />
             <p className="bold-text">No sales found for this selection</p>
             <p className="muted-text">
-              Try choosing another date, month, or click &quot;All History&quot;.
+              Try choosing another date, month, or click &quot;All
+              History&quot;.
             </p>
           </div>
         ) : (
@@ -622,7 +652,7 @@ const chartSeries = useMemo(() => {
               <table className="sales-table">
                 <thead>
                   <tr>
-                    <th>Bill #</th>
+                    <th>Order #</th>
                     <th>Date &amp; Time</th>
                     <th>Customer</th>
                     <th>Phone</th>
@@ -644,7 +674,7 @@ const chartSeries = useMemo(() => {
                       <td>
                         <span
                           className={`pill-badge ${
-                            s.orderType === 'Take Home'
+                            isTakeawayOrder(s.orderType)
                               ? 'pill-amber'
                               : 'pill-indigo'
                           }`}
@@ -669,7 +699,7 @@ const chartSeries = useMemo(() => {
               {filteredSales.map((s) => (
                 <div key={s.id} className="mobile-sale-item">
                   <div className="mobile-sale-top">
-                    <span className="bill-id-cell">Bill #{s.id}</span>
+                    <span className="bill-id-cell">Order #{s.id}</span>
                     <span className="mobile-sale-total">
                       ₹{Number(s.total || 0).toFixed(2)}
                     </span>
@@ -693,7 +723,7 @@ const chartSeries = useMemo(() => {
                   <div className="mobile-sale-badges">
                     <span
                       className={`pill-badge ${
-                        s.orderType === 'Take Home'
+                        isTakeawayOrder(s.orderType)
                           ? 'pill-amber'
                           : 'pill-indigo'
                       }`}

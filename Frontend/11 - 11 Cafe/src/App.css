@@ -2446,3 +2446,135 @@ body,
     line-height: 1.3 !important;
   }
 }
+
+/* ================= CLEAN 80MM DUAL RECEIPT PRINT (2 SHEETS ONLY) ================= */
+@page {
+  size: 80mm auto;
+  margin: 0mm;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .app-shell {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+  }
+
+  /* Hide everything except the print area */
+  .top-navbar,
+  .mobile-bottom-nav,
+  .main-container,
+  .receipt-modal-header,
+  .receipt-modal-footer {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    display: block !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .modal-box.lg-modal {
+    position: static !important;
+    display: block !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .dual-bills-grid {
+    position: static !important;
+    display: block !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 0 3mm !important;
+    padding: 0 !important;
+  }
+
+  /* SHEET 1: CUSTOMER BILL */
+  .customer-receipt-card {
+    position: static !important;
+    display: block !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 0 !important;
+    padding: 3mm 1mm !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* SHEET 2: COMPACT KITCHEN ORDER TICKET (KOT) */
+  .kot-receipt-card {
+    position: static !important;
+    display: block !important;
+    width: 70mm !important;
+    max-width: 70mm !important;
+    margin: 2mm auto 0 !important;
+    padding: 2mm 1.5mm !important;
+    border: 1px dashed #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .kot-receipt-card .shop-receipt-name {
+    font-size: 13px !important;
+  }
+
+  .kot-receipt-card .token-item-row {
+    font-size: 11.5px !important;
+    padding: 2px 0 !important;
+  }
+
+  .kot-receipt-card .qty-pill {
+    background: #000000 !important;
+    color: #ffffff !important;
+    font-size: 11px !important;
+    padding: 1px 5px !important;
+  }
+
+  /* P&L Nightly Receipt Print */
+  .pnl-receipt-card {
+    position: static !important;
+    display: block !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 2mm 3mm !important;
+    padding: 3mm !important;
+    border: 1.5px dashed #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+  }
+}

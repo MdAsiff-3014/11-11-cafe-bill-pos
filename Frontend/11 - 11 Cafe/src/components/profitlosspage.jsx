@@ -13,7 +13,11 @@ import {
   Wallet,
 } from 'lucide-react';
 
-export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) {
+export default function ProfitLossPage({
+  sales = [],
+  apiBase,
+  accessPassword,
+}) {
   const RAW_API = (
     apiBase ||
     import.meta.env.VITE_API_URL ||
@@ -21,7 +25,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
-  // இந்திய நேரப்படி (IST) இன்றைய தேதி YYYY-MM-DD
+  // Current date in IST (YYYY-MM-DD)
   const todayISO = new Date().toLocaleDateString('en-CA', {
     timeZone: 'Asia/Kolkata',
   });
@@ -60,7 +64,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
           }));
           setExpenses(formatted);
           localStorage.setItem(
-            'happyHourExpensesCache',
+            'cafe1111ExpensesCache',
             JSON.stringify(formatted)
           );
           return;
@@ -68,7 +72,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
       } catch (err) {
         console.error('Expense fetch fallback to local cache:', err);
       }
-      const cached = localStorage.getItem('happyHourExpensesCache');
+      const cached = localStorage.getItem('cafe1111ExpensesCache');
       if (cached) {
         try {
           setExpenses(JSON.parse(cached));
@@ -82,7 +86,8 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   }, [API_BASE, accessPassword]);
 
   const handleDeleteExpense = async (id) => {
-    if (!window.confirm('இந்த செலவு பதிவை நீக்க வேண்டுமா?')) return;
+    if (!window.confirm('Are you sure you want to delete this expense entry?'))
+      return;
 
     try {
       const headers = accessPassword
@@ -98,7 +103,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
 
     const updated = expenses.filter((item) => item.id !== id);
     setExpenses(updated);
-    localStorage.setItem('happyHourExpensesCache', JSON.stringify(updated));
+    localStorage.setItem('cafe1111ExpensesCache', JSON.stringify(updated));
   };
 
   const matchesFilter = (rawDate) => {
@@ -155,8 +160,7 @@ export default function ProfitLossPage({ sales = [], apiBase, accessPassword }) 
   const netProfitLoss = totalIncome - totalExpense;
   const isProfit = netProfitLoss >= 0;
 
-
-const chartSeries = useMemo(() => {
+  const chartSeries = useMemo(() => {
     const map = {};
     filteredSales.forEach((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
@@ -209,19 +213,30 @@ const chartSeries = useMemo(() => {
     });
 
     const incomeLine = points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yIncome.toFixed(1)}`)
+      .map(
+        (p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yIncome.toFixed(1)}`
+      )
       .join(' ');
 
     const expenseLine = points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yExpense.toFixed(1)}`)
+      .map(
+        (p, i) =>
+          `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yExpense.toFixed(1)}`
+      )
       .join(' ');
 
     const incomeArea =
       points.length === 1
-        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${points[0].yIncome} L ${points[0].x + 30} ${points[0].yIncome} L ${points[0].x + 30} ${padTop + plotH} Z`
+        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${
+            points[0].yIncome
+          } L ${points[0].x + 30} ${points[0].yIncome} L ${
+            points[0].x + 30
+          } ${padTop + plotH} Z`
         : `${incomeLine} L ${points[points.length - 1].x.toFixed(1)} ${(
             padTop + plotH
-          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(
+            1
+          )} Z`;
 
     return {
       width,
@@ -274,7 +289,7 @@ const chartSeries = useMemo(() => {
     const link = document.createElement('a');
     link.href = url;
     const safeLabel = getActiveFilterLabel().replace(/[^a-zA-Z0-9_-]/g, '_');
-    link.setAttribute('download', `Happy_Hour_ProfitLoss_${safeLabel}.csv`);
+    link.setAttribute('download', `11_11_Cafe_ProfitLoss_${safeLabel}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -293,7 +308,8 @@ const chartSeries = useMemo(() => {
             <div>
               <h2 className="card-heading">Owner Profit &amp; Loss Dashboard</h2>
               <p className="muted-text">
-                Period: <strong>{getActiveFilterLabel()}</strong> · Daily expenses sync from Counter Billing
+                Period: <strong>{getActiveFilterLabel()}</strong> · Daily
+                expenses sync from Counter Billing
               </p>
             </div>
           </div>
@@ -324,7 +340,9 @@ const chartSeries = useMemo(() => {
                 setFilterMode('all');
                 setHoveredPt(null);
               }}
-              className={`filter-pill-btn ${filterMode === 'all' ? 'active' : ''}`}
+              className={`filter-pill-btn ${
+                filterMode === 'all' ? 'active' : ''
+              }`}
             >
               <RotateCcw size={13} />
               All Time
@@ -420,9 +438,7 @@ const chartSeries = useMemo(() => {
             <Wallet size={22} />
           </div>
           <div>
-            <span className="small-label">
-              MONTH NET ({monthStats.month})
-            </span>
+            <span className="small-label">MONTH NET ({monthStats.month})</span>
             <p
               className={`highlight-amount ${
                 monthStats.net >= 0 ? 'indigo' : 'rose'
@@ -467,8 +483,7 @@ const chartSeries = useMemo(() => {
         </div>
       </section>
 
-
- {/* 3. SPLIT ANALYTICS PANEL: LEFT CHART + RIGHT COMPACT NIGHTLY P&L BILL */}
+      {/* 3. SPLIT ANALYTICS PANEL: LEFT CHART + RIGHT COMPACT NIGHTLY P&L BILL */}
       <section className="dashboard-split-grid">
         <div className="card trading-chart-card">
           <div className="chart-header-row">
@@ -502,7 +517,13 @@ const chartSeries = useMemo(() => {
                 className="trading-svg"
               >
                 <defs>
-                  <linearGradient id="pnlIncomeGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient
+                    id="pnlIncomeGrad"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
                     <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
                     <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
                   </linearGradient>
@@ -515,7 +536,9 @@ const chartSeries = useMemo(() => {
                       chartGeometry.padTop -
                       chartGeometry.padBottom) *
                       ratio;
-                  const labelVal = Math.round(chartGeometry.maxVal * (1 - ratio));
+                  const labelVal = Math.round(
+                    chartGeometry.maxVal * (1 - ratio)
+                  );
                   return (
                     <g key={idx}>
                       <line
@@ -607,7 +630,8 @@ const chartSeries = useMemo(() => {
                         className="chart-interactive-point"
                       />
                       {(chartGeometry.points.length <= 10 ||
-                        i % Math.ceil(chartGeometry.points.length / 8) === 0) && (
+                        i % Math.ceil(chartGeometry.points.length / 8) ===
+                          0) && (
                         <text
                           x={pt.x}
                           y={chartGeometry.height - 8}
@@ -694,7 +718,7 @@ const chartSeries = useMemo(() => {
 
           <div className="pnl-receipt-card">
             <div className="receipt-top-center dashed-bottom">
-              <p className="shop-receipt-name">HAPPY HOUR</p>
+              <p className="shop-receipt-name">11:11 CAFE</p>
               <p className="bold-text">DAILY PROFIT &amp; LOSS BILL</p>
               <p className="muted-text">{getActiveFilterLabel()}</p>
             </div>

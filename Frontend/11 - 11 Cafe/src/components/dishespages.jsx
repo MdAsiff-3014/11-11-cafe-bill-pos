@@ -112,11 +112,11 @@ export default function DishesPage({
           );
         }
       } else {
-        alert('ஸ்டாக் நிலையை மாற்ற முடியவில்லை! Backend அப்டேட் ஆகியிருக்கானு செக் பண்ணவும்.');
+        alert('Failed to update stock status. Please check the backend server.');
       }
     } catch (err) {
       console.error('Toggle stock error:', err);
-      alert('சர்வர் கனெக்ஷன் எரர்!');
+      alert('Server connection error. Please check your internet or backend.');
     } finally {
       setTogglingId(null);
     }
@@ -172,15 +172,17 @@ export default function DishesPage({
       } else {
         const errData = await res.json().catch(() => ({}));
         alert(
-          `${isEditing ? 'அப்டேட்' : 'சேவ்'} ஆகவில்லை! (Status: ${res.status}) - ${
-            errData.message || errData.error || 'Backend route சரிபார்க்கவும்.'
+          `Failed to ${isEditing ? 'update' : 'save'} menu item (Status: ${
+            res.status
+          }) - ${
+            errData.message || errData.error || 'Please check the backend route.'
           }`
         );
       }
     } catch (err) {
       console.error('Save dish error:', err);
       alert(
-        `சர்வர் கனெக்ஷன் எரர்! API URL: ${API_BASE} — Backend ரன் ஆகுதா என செக் பண்ணவும்.`
+        `Server connection error! API URL: ${API_BASE} — Please check if the backend server is running.`
       );
     } finally {
       setSubmitting(false);
@@ -190,11 +192,13 @@ export default function DishesPage({
   const handleDelete = async (dish) => {
     const dishId = dish._id || dish.id;
     if (!dishId) {
-      alert('Dish ID கிடைக்கவில்லை! பேஜை ரீஃப்ரெஷ் செய்து பார்க்கவும்.');
+      alert('Item ID not found. Please refresh the page and try again.');
       return;
     }
 
-    if (!window.confirm(`"${dish.name}"-ஐ டெலீட் செய்யலாமா?`)) return;
+    if (!window.confirm(`Are you sure you want to delete "${dish.name}"?`)) {
+      return;
+    }
 
     try {
       const res = await fetch(`${API_BASE}/dishes/${dishId}`, {
@@ -212,28 +216,30 @@ export default function DishesPage({
       } else {
         const errData = await res.json().catch(() => ({}));
         alert(
-          `டிஷ் டெலீட் ஆகவில்லை! (Status: ${res.status}) - ${
-            errData.message || errData.error || 'Backend DELETE route செக் பண்ணவும்.'
+          `Failed to delete item (Status: ${res.status}) - ${
+            errData.message ||
+            errData.error ||
+            'Please check the backend DELETE route.'
           }`
         );
       }
     } catch (err) {
       console.error('Delete dish error:', err);
-      alert('சர்வர் கனெக்ஷன் எரர்!');
+      alert('Server connection error. Please try again.');
     }
   };
 
-return (
+  return (
     <main className="main-container narrow-container">
       {/* ADD / EDIT DISH CARD */}
       <div className="card">
         <h2 className="card-heading">
-          {editingId ? 'Edit Dish' : 'Add New Dish to Menu'}
+          {editingId ? 'Edit Menu Item' : 'Add New Item to Menu'}
         </h2>
         <p className="card-subtext">
           {editingId
-            ? 'Update dish name, rate, category, or photo below.'
-            : 'Rates set here are locked during counter billing.'}
+            ? 'Update item name, price, category, or photo below.'
+            : 'Prices set here are locked during counter billing.'}
         </p>
 
         <form onSubmit={handleSubmit} className="add-dish-form">
@@ -241,14 +247,14 @@ return (
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Dish Name (e.g. Paneer Tikka)"
+            placeholder="Item Name (e.g. Cappuccino, Sandwich)"
             className="input-field"
           />
           <input
             type="number"
             value={rate}
             onChange={(e) => setRate(e.target.value)}
-            placeholder="Rate (₹)"
+            placeholder="Price (₹)"
             className="input-field"
           />
           <select
@@ -334,7 +340,7 @@ return (
               {submitting
                 ? 'Saving...'
                 : editingId
-                ? 'Update Dish'
+                ? 'Update Item'
                 : '+ Add'}
             </button>
 
@@ -439,7 +445,7 @@ return (
                     type="button"
                     onClick={() => handleEditClick(d)}
                     className="menu-action-btn edit"
-                    title="Edit Dish"
+                    title="Edit Item"
                   >
                     <Pencil size={14} />
                   </button>
@@ -447,7 +453,7 @@ return (
                     type="button"
                     onClick={() => handleDelete(d)}
                     className="menu-action-btn delete"
-                    title="Delete Dish"
+                    title="Delete Item"
                   >
                     <Trash2 size={14} />
                   </button>
