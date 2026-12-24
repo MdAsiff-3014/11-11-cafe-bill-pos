@@ -43,7 +43,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
         </div>
 
         <div className="dual-bills-grid">
-          {/* ================= PRINT 1 (TOP): CUSTOMER BILL (80MM) ================= */}
+          {/* ================= PRINT 1 (TOP): CUSTOMER BILL (80MM / 72MM PRINTABLE) ================= */}
           <div
             className="receipt-paper solid-border customer-receipt-card receipt-page-break"
             style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
@@ -57,30 +57,14 @@ export default function DualReceiptModal({ receipt, onClose }) {
                   onError={() => setLogoError(true)}
                 />
               ) : (
-                <div
-                  style={{
-                    width: '48px',
-                    height: '48px',
-                    margin: '0 auto 6px',
-                    borderRadius: '10px',
-                    background: '#0f172a',
-                    color: '#faf8f5',
-                    fontWeight: 900,
-                    fontSize: '14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  11:11
-                </div>
+                <div className="receipt-logo-fallback">11:11</div>
               )}
 
               <h4 className="shop-receipt-name">11:11 CAFE</h4>
               <p className="receipt-meta">Specialty Coffee &amp; Kitchen</p>
               <p className="receipt-gst-line">GSTIN: {CAFE_GSTIN}</p>
 
-              <div className="receipt-meta-row" style={{ marginTop: '8px' }}>
+              <div className="receipt-meta-row" style={{ marginTop: '6px' }}>
                 <span>
                   <strong>Order:</strong> #{receipt.id}
                 </span>
@@ -107,7 +91,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
               </div>
               {receipt.items.map((item, idx) => (
                 <div key={idx} className="customer-item-row">
-                  <span>
+                  <span className="receipt-item-name">
                     {item.name} × {item.qty}
                   </span>
                   <span className="bold-text">
@@ -130,17 +114,11 @@ export default function DualReceiptModal({ receipt, onClose }) {
                 </div>
               )}
 
-              <div
-                className="customer-item-row muted-text"
-                style={{ fontSize: '11px' }}
-              >
+              <div className="customer-item-row muted-text receipt-tax-row">
                 <span>CGST (2.5% Incl.)</span>
                 <span>₹{cgstAmount.toFixed(2)}</span>
               </div>
-              <div
-                className="customer-item-row muted-text"
-                style={{ fontSize: '11px' }}
-              >
+              <div className="customer-item-row muted-text receipt-tax-row">
                 <span>SGST (2.5% Incl.)</span>
                 <span>₹{sgstAmount.toFixed(2)}</span>
               </div>
@@ -162,19 +140,13 @@ export default function DualReceiptModal({ receipt, onClose }) {
           <div className="receipt-paper dashed-border kot-receipt-card">
             <div
               className="receipt-top-center dashed-bottom"
-              style={{ paddingBottom: '6px', marginBottom: '6px' }}
+              style={{ paddingBottom: '5px', marginBottom: '5px' }}
             >
               <span className="token-tag">KITCHEN ORDER TICKET</span>
-              <div
-                style={{
-                  fontWeight: 900,
-                  fontSize: '14px',
-                  marginTop: '4px',
-                }}
-              >
+              <div className="kot-shop-title">
                 11:11 CAFE · TOKEN #{receipt.id}
               </div>
-              <p style={{ fontSize: '11px', marginTop: '2px' }}>
+              <p className="kot-datetime">
                 {receipt.date} · {receipt.time}
               </p>
               <div className="order-type-stamp">
@@ -183,16 +155,13 @@ export default function DualReceiptModal({ receipt, onClose }) {
             </div>
 
             <div className="receipt-items">
-              <div
-                className="receipt-col-head"
-                style={{ fontSize: '10.5px', marginBottom: '4px' }}
-              >
+              <div className="receipt-col-head">
                 <span>ITEM</span>
                 <span>QTY</span>
               </div>
               {receipt.items.map((item, idx) => (
                 <div key={idx} className="token-item-row">
-                  <span>{item.name}</span>
+                  <span className="receipt-item-name">{item.name}</span>
                   <span className="qty-pill">× {item.qty}</span>
                 </div>
               ))}
@@ -204,16 +173,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
               </div>
             )}
 
-            <div
-              className="dashed-top"
-              style={{
-                marginTop: '6px',
-                paddingTop: '5px',
-                fontSize: '11px',
-                fontWeight: 800,
-                textAlign: 'center',
-              }}
-            >
+            <div className="dashed-top kot-footer-qty">
               Total Qty: {totalItemsCount}
             </div>
           </div>
