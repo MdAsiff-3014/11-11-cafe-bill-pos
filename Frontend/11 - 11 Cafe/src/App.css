@@ -1949,7 +1949,7 @@ body,
   color: #be123c;
 }
 
-/* ================= PART 4 OF 4: MODALS, 80MM DUAL RECEIPTS & PRINT ================= */
+/* ================= PART 4 OF 4: MODALS, RECEIPTS & DUAL SIZE PRINT ================= */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2076,60 +2076,52 @@ body,
 }
 
 .receipt-logo-img {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
-  margin: 0 auto 5px;
+  margin: 0 auto 4px;
   display: block;
   border-radius: 8px;
 }
 
 .receipt-logo-fallback {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 5px;
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 4px;
   border-radius: 8px;
   background: #0f172a;
   color: #faf8f5;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* Client Spec: Bill heading 16-18px bold */
 .shop-receipt-name {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: 0.03em;
 }
 
 .receipt-meta {
-  font-size: 11px;
-  line-height: 1.15;
-  margin-top: 2px;
-}
-
-.receipt-gst-line {
   font-size: 10.5px;
-  font-weight: 700;
-  color: #334155;
+  line-height: 1.15;
   margin-top: 2px;
 }
 
 .receipt-meta-row {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 10.5px;
   line-height: 1.15;
   color: #1e293b;
   margin-top: 3px;
 }
 
 .receipt-mode-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--midnight-accent);
   margin-top: 4px;
@@ -2138,7 +2130,7 @@ body,
 .receipt-col-head {
   display: flex;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   color: #334155;
   border-bottom: 1px solid #cbd5e1;
@@ -2157,16 +2149,11 @@ body,
   margin-bottom: 4px;
 }
 
-/* Client Spec: Item name 12px */
 .receipt-item-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.15;
   word-break: break-word;
-}
-
-.receipt-tax-row {
-  font-size: 10px;
 }
 
 .amber-text {
@@ -2184,7 +2171,7 @@ body,
 .pnl-receipt-total {
   display: flex;
   justify-content: space-between;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   line-height: 1.15;
   border-top: 2px solid #0f172a;
@@ -2194,7 +2181,7 @@ body,
 
 .thank-you-text {
   text-align: center;
-  font-size: 10.5px;
+  font-size: 10px;
   line-height: 1.15;
   color: #334155;
   margin-top: 8px;
@@ -2208,21 +2195,21 @@ body,
 }
 
 .kot-shop-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   line-height: 1.15;
   margin-top: 4px;
 }
 
 .kot-datetime {
-  font-size: 10.5px;
+  font-size: 10px;
   margin-top: 2px;
 }
 
 .token-tag {
   background: #0f172a;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 4px;
@@ -2235,7 +2222,7 @@ body,
   padding: 2px 8px;
   background: #f1f5f9;
   border: 1px solid #0f172a;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
 }
 
@@ -2245,7 +2232,7 @@ body,
   align-items: center;
   gap: 6px;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.15;
   padding: 3px 0;
   border-bottom: 1px dotted #cbd5e1;
@@ -2256,7 +2243,7 @@ body,
   color: #ffffff;
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   flex-shrink: 0;
 }
@@ -2265,7 +2252,7 @@ body,
   margin-top: 5px;
   padding: 4px 6px;
   border: 1px dashed #0f172a;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   line-height: 1.15;
   background: #faf8f5;
@@ -2274,7 +2261,7 @@ body,
 .kot-footer-qty {
   margin-top: 5px;
   padding-top: 4px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   text-align: center;
 }
@@ -2408,200 +2395,209 @@ body,
   }
 }
 
-/* ================= CLIENT EXACT 80MM THERMAL PRINT SPECS =================
-   Paper width: 80mm
-   Printable width: 72mm
-   Left margin: 4mm
-   Right margin: 4mm
-   Font size: 11px (10-12px)
-   Item name: 12px
-   Bill heading: 17px bold (16-18px)
-   Line spacing: 1.15 (1.1-1.2)
-   Bottom space: 3mm (2-3mm)
+/* =========================================================================
+   DUAL PRINT SYSTEM:
+   1) CREATE BILL -> 58MM SMALL SHOP THERMAL ROLL (48MM PRINTABLE WIDTH)
+   2) PROFIT & LOSS -> CLEAN A4 / STANDARD SUMMARY SLIP (VISIBLE LETTERS)
 ========================================================================= */
 @page {
-  size: 80mm auto;
+  size: auto;
   margin: 0mm;
 }
 
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: #000000 !important;
+  }
+
   html,
   body,
   #root,
   .app-shell {
-    width: 80mm !important;
-    max-width: 80mm !important;
-    height: auto !important;
-    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
-    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
-    font-family: 'Courier New', Courier, monospace !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 
-  /* Hide UI chrome during print */
+  /* Hide navigation & buttons on all prints */
   .top-navbar,
   .mobile-bottom-nav,
-  .main-container,
   .receipt-modal-header,
-  .receipt-modal-footer {
+  .receipt-modal-footer,
+  button {
     display: none !important;
   }
 
-  .modal-backdrop {
-    position: static !important;
-    display: block !important;
-    background: transparent !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
+  /* ---------------- MODE 1: CREATE BILL (SMALL 58MM SHOP THERMAL ROLL) ---------------- */
+  body:not(.print-pnl-mode) {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    font-family: 'Courier New', Courier, monospace !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
   }
 
-  .modal-box.lg-modal {
+  body:not(.print-pnl-mode) .main-container {
+    display: none !important;
+  }
+
+  body:not(.print-pnl-mode) .modal-backdrop,
+  body:not(.print-pnl-mode) .modal-box.lg-modal {
     position: static !important;
     display: block !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
-    border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
   }
 
-  /* Printable width: 72mm | Left margin: 4mm | Right margin: 4mm */
-  .dual-bills-grid {
+  /* 58mm roll -> 48mm printable width + 3mm margins */
+  body:not(.print-pnl-mode) .dual-bills-grid {
     position: static !important;
     display: block !important;
-    width: 72mm !important;
-    max-width: 72mm !important;
-    margin-left: 4mm !important;
-    margin-right: 4mm !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+    width: 50mm !important;
+    max-width: 50mm !important;
+    margin: 0 3mm !important;
     padding: 0 !important;
   }
 
-  /* SHEET 1: CUSTOMER BILL (72mm Printable + 3mm Bottom Extra Space) */
-  .customer-receipt-card {
+  body:not(.print-pnl-mode) .customer-receipt-card {
     position: static !important;
     display: block !important;
-    width: 72mm !important;
-    max-width: 72mm !important;
+    width: 50mm !important;
+    max-width: 50mm !important;
     margin: 0 !important;
-    padding-top: 2mm !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    padding-bottom: 3mm !important;
+    padding: 2mm 0 3mm !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
-    color: #000000 !important;
     page-break-after: always !important;
     break-after: page !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  /* SHEET 2: KITCHEN ORDER TICKET (72mm Printable + 3mm Bottom Extra Space) */
-  .kot-receipt-card {
+  body:not(.print-pnl-mode) .kot-receipt-card {
     position: static !important;
     display: block !important;
-    width: 72mm !important;
-    max-width: 72mm !important;
+    width: 50mm !important;
+    max-width: 50mm !important;
     margin: 0 !important;
-    padding-top: 2mm !important;
-    padding-left: 1.5mm !important;
-    padding-right: 1.5mm !important;
-    padding-bottom: 3mm !important;
+    padding: 2mm 1mm 3mm !important;
     border: 1px dashed #000000 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
-    color: #000000 !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  /* Bill Heading: 16-18px bold */
-  .shop-receipt-name,
-  .kot-shop-title {
-    font-size: 17px !important;
+  body:not(.print-pnl-mode) .shop-receipt-name,
+  body:not(.print-pnl-mode) .kot-shop-title {
+    font-size: 15px !important;
     font-weight: 900 !important;
     line-height: 1.15 !important;
-    color: #000000 !important;
   }
 
-  /* Item Name: 12px */
-  .receipt-item-name {
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    line-height: 1.15 !important;
-    color: #000000 !important;
-  }
-
-  .customer-item-row,
-  .receipt-meta,
-  .receipt-meta-row,
-  .receipt-mode-label,
-  .thank-you-text,
-  .kot-instructions-box,
-  .kot-footer-qty {
+  body:not(.print-pnl-mode) .receipt-item-name {
     font-size: 11px !important;
+    font-weight: 800 !important;
     line-height: 1.15 !important;
-    color: #000000 !important;
   }
 
-  .receipt-gst-line,
-  .receipt-col-head,
-  .receipt-tax-row,
-  .kot-datetime {
+  body:not(.print-pnl-mode) .customer-item-row,
+  body:not(.print-pnl-mode) .receipt-meta,
+  body:not(.print-pnl-mode) .receipt-meta-row,
+  body:not(.print-pnl-mode) .receipt-mode-label,
+  body:not(.print-pnl-mode) .thank-you-text,
+  body:not(.print-pnl-mode) .kot-instructions-box,
+  body:not(.print-pnl-mode) .kot-footer-qty {
     font-size: 10px !important;
     line-height: 1.15 !important;
-    color: #000000 !important;
   }
 
-  .receipt-grand-total {
-    font-size: 14px !important;
+  body:not(.print-pnl-mode) .receipt-grand-total {
+    font-size: 13px !important;
     font-weight: 900 !important;
-    line-height: 1.15 !important;
     border-top: 1.5px solid #000000 !important;
-    color: #000000 !important;
   }
 
-  .token-tag,
-  .qty-pill {
+  body:not(.print-pnl-mode) .token-tag,
+  body:not(.print-pnl-mode) .qty-pill {
     background: #000000 !important;
     color: #ffffff !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
+    font-size: 10px !important;
   }
 
-  /* P&L Nightly Receipt Print (72mm Printable + 4mm Margins + 3mm Bottom Space) */
-  .pnl-receipt-card {
-    position: static !important;
+  /* ---------------- MODE 2: PROFIT & LOSS SUMMARY SLIP (A4 / STANDARD SHEET) ---------------- */
+  body.print-pnl-mode {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 12mm !important;
+    font-family: 'Courier New', Courier, monospace !important;
+  }
+
+  body.print-pnl-mode .dashboard-header-card,
+  body.print-pnl-mode .owner-highlight-grid,
+  body.print-pnl-mode .pnl-summary-grid,
+  body.print-pnl-mode .trading-chart-card,
+  body.print-pnl-mode .pnl-two-col > .card:first-child {
+    display: none !important;
+  }
+
+  body.print-pnl-mode .main-container,
+  body.print-pnl-mode .pnl-two-col {
     display: block !important;
-    width: 72mm !important;
-    max-width: 72mm !important;
-    margin: 0 4mm !important;
-    padding: 2mm 1.5mm 3mm !important;
-    border: 1.5px dashed #000000 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.print-pnl-mode .pnl-receipt-card {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+    border: 2px solid #000000 !important;
     border-radius: 0 !important;
-    box-shadow: none !important;
-    font-size: 11px !important;
-    line-height: 1.15 !important;
+    background: #ffffff !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+  }
+
+  body.print-pnl-mode .pnl-receipt-card * {
+    visibility: visible !important;
     color: #000000 !important;
   }
+
+  body.print-pnl-mode .pnl-receipt-card .shop-receipt-name {
+    font-size: 20px !important;
+    font-weight: 900 !important;
+  }
+
+  body.print-pnl-mode .pnl-receipt-row {
+    font-size: 14px !important;
+    margin-bottom: 8px !important;
+  }
+
+  body.print-pnl-mode .pnl-receipt-total {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    border-top: 2px solid #000000 !important;
+    padding-top: 10px !important;
+    margin-top: 10px !important;
+  }
 }
+

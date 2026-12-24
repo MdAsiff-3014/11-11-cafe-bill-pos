@@ -1,19 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, X, Printer } from 'lucide-react';
 
-// Optional: Place the client's logo file at frontend/public/1111-logo.png
 const CAFE_LOGO_URL = '/1111-logo.png';
-// Update with the client's actual GSTIN once provided
-const CAFE_GSTIN = '33XXXXX1111X1Z5';
 
 export default function DualReceiptModal({ receipt, onClose }) {
   const [logoError, setLogoError] = useState(false);
 
-  // Automatically trigger dual print right after order confirmation
+  const triggerThermalPrint = () => {
+    document.body.classList.remove('print-pnl-mode');
+    document.body.classList.add('print-thermal-mode');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('print-thermal-mode');
+    }, 1000);
+  };
+
   useEffect(() => {
     if (!receipt) return;
     const timer = setTimeout(() => {
-      window.print();
+      triggerThermalPrint();
     }, 350);
     return () => clearTimeout(timer);
   }, [receipt]);
@@ -23,11 +28,6 @@ export default function DualReceiptModal({ receipt, onClose }) {
   const totalItemsCount = receipt.items.reduce((s, i) => s + i.qty, 0);
   const packingFee = Number(receipt.packingCharge || 0);
   const grandTotal = Number(receipt.total || 0);
-
-  // Standard 5% Restaurant GST (2.5% CGST + 2.5% SGST) inclusive breakdown
-  const baseTaxable = grandTotal / 1.05;
-  const cgstAmount = baseTaxable * 0.025;
-  const sgstAmount = baseTaxable * 0.025;
 
   return (
     <div className="modal-backdrop">
@@ -43,7 +43,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
         </div>
 
         <div className="dual-bills-grid">
-          {/* ================= PRINT 1 (TOP): CUSTOMER BILL (80MM / 72MM PRINTABLE) ================= */}
+          {/* ================= PRINT 1 (TOP): CUSTOMER BILL (NO GST) ================= */}
           <div
             className="receipt-paper solid-border customer-receipt-card receipt-page-break"
             style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
@@ -62,9 +62,8 @@ export default function DualReceiptModal({ receipt, onClose }) {
 
               <h4 className="shop-receipt-name">11:11 CAFE</h4>
               <p className="receipt-meta">Specialty Coffee &amp; Kitchen</p>
-              <p className="receipt-gst-line">GSTIN: {CAFE_GSTIN}</p>
 
-              <div className="receipt-meta-row" style={{ marginTop: '6px' }}>
+              <div className="receipt-meta-row" style={{ marginTop: '5px' }}>
                 <span>
                   <strong>Order:</strong> #{receipt.id}
                 </span>
@@ -109,19 +108,10 @@ export default function DualReceiptModal({ receipt, onClose }) {
 
               {packingFee > 0 && (
                 <div className="customer-item-row amber-text">
-                  <span>Takeaway Charges ({totalItemsCount} × ₹5)</span>
+                  <span>Takeaway ({totalItemsCount} × ₹5)</span>
                   <span>+ ₹{packingFee.toFixed(2)}</span>
                 </div>
               )}
-
-              <div className="customer-item-row muted-text receipt-tax-row">
-                <span>CGST (2.5% Incl.)</span>
-                <span>₹{cgstAmount.toFixed(2)}</span>
-              </div>
-              <div className="customer-item-row muted-text receipt-tax-row">
-                <span>SGST (2.5% Incl.)</span>
-                <span>₹{sgstAmount.toFixed(2)}</span>
-              </div>
 
               <div className="receipt-grand-total">
                 <span>GRAND TOTAL</span>
@@ -140,7 +130,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
           <div className="receipt-paper dashed-border kot-receipt-card">
             <div
               className="receipt-top-center dashed-bottom"
-              style={{ paddingBottom: '5px', marginBottom: '5px' }}
+              style={{ paddingBottom: '4px', marginBottom: '4px' }}
             >
               <span className="token-tag">KITCHEN ORDER TICKET</span>
               <div className="kot-shop-title">
@@ -182,7 +172,7 @@ export default function DualReceiptModal({ receipt, onClose }) {
         <div className="receipt-modal-footer">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={triggerThermalPrint}
             className="btn-primary"
           >
             <Printer size={16} />

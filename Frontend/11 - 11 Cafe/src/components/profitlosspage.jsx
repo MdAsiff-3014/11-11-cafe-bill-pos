@@ -2,16 +2,19 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   TrendingUp,
   TrendingDown,
-  Trash2,
+  Wallet,
   Printer,
-  Download,
   Filter,
   RotateCcw,
+  Trash2,
+  PlusCircle,
   IndianRupee,
-  BarChart3,
-  Receipt,
-  Wallet,
 } from 'lucide-react';
+
+const DEFAULT_API = 'https://happy-hour-backend-tzhy.onrender.com/api';
+
+const getTodayIST = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 export default function ProfitLossPage({
   sales = [],
@@ -21,14 +24,11 @@ export default function ProfitLossPage({
   const RAW_API = (
     apiBase ||
     import.meta.env.VITE_API_URL ||
-    'https://happy-hour-backend-tzhy.onrender.com/api'
+    DEFAULT_API
   ).replace(/\/+$/, '');
   const API_BASE = RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`;
 
-  // Current date in IST (YYYY-MM-DD)
-  const todayISO = new Date().toLocaleDateString('en-CA', {
-    timeZone: 'Asia/Kolkata',
-  });
+  const todayISO = getTodayIST();
   const currentMonthISO = todayISO.slice(0, 7);
 
   const [filterMode, setFilterMode] = useState('today');
@@ -37,7 +37,13 @@ export default function ProfitLossPage({
   const [toDate, setToDate] = useState(todayISO);
 
   const [expenses, setExpenses] = useState([]);
-  const [hoveredPt, setHoveredPt] = useState(null);
+  const [loadingExp, setLoadingExp] = useState(true);
+
+  // Quick Add Expense states inside P&L
+  const [expItem, setExpItem] = useState('');
+  const [expQty, setExpQty] = useState('');
+  const [expAmount, setExpAmount] = useState('');
+  const [savingExp, setSavingExp] = useState(false);
 
   const normalizeDate = (dateStr) => {
     if (!dateStr) return '';
@@ -49,8 +55,10 @@ export default function ProfitLossPage({
     return dateStr;
   };
 
+  // Load expenses from backend (with localStorage fallback synced with BillingPage)
   useEffect(() => {
     const fetchExpenses = async () => {
+      setLoadingExp(true);
       try {
         const headers = accessPassword
           ? { 'x-access-password': accessPassword }
@@ -58,258 +66,215 @@ export default function ProfitLossPage({
         const res = await fetch(`${API_BASE}/expenses`, { headers });
         if (res.ok) {
           const data = await res.json();
-          const formatted = data.map((e) => ({
+          const normalized = (Array.isArray(data) ? data : []).map((e) => ({
             ...e,
             id: e._id || e.id,
+            isoDate: normalizeDate(e.isoDate || e.date) || todayISO,
           }));
-          setExpenses(formatted);
+          setExpenses(normalized);
           localStorage.setItem(
             'cafe1111ExpensesCache',
-            JSON.stringify(formatted)
+            JSON.stringify(normalized)
           );
+          setLoadingExp(false);
           return;
         }
       } catch (err) {
-        console.error('Expense fetch fallback to local cache:', err);
+        console.error('Fetch P&L expenses error:', err);
       }
-      const cached = localStorage.getItem('cafe1111ExpensesCache');
-      if (cached) {
-        try {
-          setExpenses(JSON.parse(cached));
-        } catch {
+
+      // Fallback cache
+      const cachedAll = localStorage.getItem('cafe1111ExpensesCache');
+      const cachedToday = localStorage.getItem(`cafe1111DailyExp_${todayISO}`);
+      try {
+        if (cachedAll) {
+          setExpenses(JSON.parse(cachedAll));
+        } else if (cachedToday) {
+          setExpenses(JSON.parse(cachedToday));
+        } else {
           setExpenses([]);
         }
+      } catch {
+        setExpenses([]);
+      } finally {
+        setLoadingExp(false);
       }
     };
 
     fetchExpenses();
-  }, [API_BASE, accessPassword]);
+  }, [API_BASE, accessPassword, todayISO]);
 
-  const handleDeleteExpense = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this expense entry?'))
+  // Add Expense from P&L Page
+  const handleAddExpense = async (e) => {
+    e.preventDefault();
+    const cleanItem = expItem.trim();
+    const cleanQty = expQty.trim() || '1';
+    const numAmount = parseFloat(expAmount);
+
+    if (!cleanItem || isNaN(numAmount) || numAmount <= 0 || savingExp) {
+      alert('Please enter a valid expense item and amount.');
       return;
+    }
+
+    const currentIST = getTodayIST();
+    const payload = {
+      item: cleanItem,
+      qty: cleanQty,
+      amount: numAmount,
+      isoDate: currentIST,
+      time: new Date().toLocaleTimeString('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    setSavingExp(true);
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(accessPassword ? { 'x-access-password': accessPassword } : {}),
+      };
+      const res = await fetch(`${API_BASE}/expenses`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+
+      let savedEntry = { ...payload, id: `local-${Date.now()}` };
+      if (res.ok) {
+        const saved = await res.json();
+        savedEntry = {
+          ...payload,
+          ...saved,
+          qty: saved.qty || cleanQty,
+          id: saved._id || saved.id || Date.now(),
+        };
+      }
+
+      const updated = [savedEntry, ...expenses];
+      setExpenses(updated);
+      localStorage.setItem('cafe1111ExpensesCache', JSON.stringify(updated));
+      if (currentIST === todayISO) {
+        const todayOnly = updated.filter(
+          (x) => normalizeDate(x.isoDate || x.date) === todayISO
+        );
+        localStorage.setItem(
+          `cafe1111DailyExp_${todayISO}`,
+          JSON.stringify(todayOnly)
+        );
+      }
+
+      setExpItem('');
+      setExpQty('');
+      setExpAmount('');
+    } catch (err) {
+      console.error('Save P&L expense error:', err);
+      alert('Failed to save expense. Please try again.');
+    } finally {
+      setSavingExp(false);
+    }
+  };
+
+  // Delete Expense
+  const handleDeleteExpense = async (exp) => {
+    const expId = exp._id || exp.id;
+    if (!expId) return;
+    if (!window.confirm(`Delete expense "${exp.item}"?`)) return;
 
     try {
       const headers = accessPassword
         ? { 'x-access-password': accessPassword }
         : {};
-      await fetch(`${API_BASE}/expenses/${id}`, {
+      await fetch(`${API_BASE}/expenses/${expId}`, {
         method: 'DELETE',
         headers,
-      });
+      }).catch(() => {});
+
+      const updated = expenses.filter((item) => (item._id || item.id) !== expId);
+      setExpenses(updated);
+      localStorage.setItem('cafe1111ExpensesCache', JSON.stringify(updated));
     } catch (err) {
       console.error('Delete expense error:', err);
     }
-
-    const updated = expenses.filter((item) => item.id !== id);
-    setExpenses(updated);
-    localStorage.setItem('cafe1111ExpensesCache', JSON.stringify(updated));
   };
 
-  const matchesFilter = (rawDate) => {
-    const iso = normalizeDate(rawDate);
-    if (filterMode === 'today') return iso === todayISO;
-    if (filterMode === 'month') return iso.startsWith(selectedMonth);
-    if (filterMode === 'dateRange') {
-      if (fromDate && iso < fromDate) return false;
-      if (toDate && iso > toDate) return false;
-      return true;
-    }
-    return true;
-  };
-
-  const filteredSales = useMemo(
-    () => sales.filter((s) => matchesFilter(s.isoDate || s.date)),
-    [sales, filterMode, todayISO, selectedMonth, fromDate, toDate]
-  );
-
-  const filteredExpenses = useMemo(
-    () => expenses.filter((e) => matchesFilter(e.isoDate || e.date)),
-    [expenses, filterMode, todayISO, selectedMonth, fromDate, toDate]
-  );
-
-  const todayStats = useMemo(() => {
-    const inc = sales
-      .filter((s) => normalizeDate(s.isoDate || s.date) === todayISO)
-      .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-    const exp = expenses
-      .filter((e) => normalizeDate(e.isoDate || e.date) === todayISO)
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    return { income: inc, expense: exp, net: inc - exp };
-  }, [sales, expenses, todayISO]);
-
-  const monthStats = useMemo(() => {
-    const targetMonth = filterMode === 'month' ? selectedMonth : currentMonthISO;
-    const inc = sales
-      .filter((s) => normalizeDate(s.isoDate || s.date).startsWith(targetMonth))
-      .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-    const exp = expenses
-      .filter((e) => normalizeDate(e.isoDate || e.date).startsWith(targetMonth))
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    return { month: targetMonth, income: inc, expense: exp, net: inc - exp };
-  }, [sales, expenses, filterMode, selectedMonth, currentMonthISO]);
-
-  const totalIncome = filteredSales.reduce(
-    (sum, s) => sum + (Number(s.total) || 0),
-    0
-  );
-  const totalExpense = filteredExpenses.reduce(
-    (sum, e) => sum + (Number(e.amount) || 0),
-    0
-  );
-  const netProfitLoss = totalIncome - totalExpense;
-  const isProfit = netProfitLoss >= 0;
-
-  const chartSeries = useMemo(() => {
-    const map = {};
-    filteredSales.forEach((s) => {
+  // Filter Sales by selected period
+  const filteredSales = useMemo(() => {
+    return (Array.isArray(sales) ? sales : []).filter((s) => {
       const iso = normalizeDate(s.isoDate || s.date);
-      if (!iso) return;
-      if (!map[iso]) map[iso] = { income: 0, expense: 0 };
-      map[iso].income += Number(s.total) || 0;
+      if (filterMode === 'today') return iso === todayISO;
+      if (filterMode === 'month') return iso.startsWith(selectedMonth);
+      if (filterMode === 'dateRange') {
+        if (fromDate && iso < fromDate) return false;
+        if (toDate && iso > toDate) return false;
+        return true;
+      }
+      return true;
     });
+  }, [sales, filterMode, todayISO, selectedMonth, fromDate, toDate]);
 
-    filteredExpenses.forEach((e) => {
+  // Filter Expenses by selected period
+  const filteredExpenses = useMemo(() => {
+    return expenses.filter((e) => {
       const iso = normalizeDate(e.isoDate || e.date);
-      if (!iso) return;
-      if (!map[iso]) map[iso] = { income: 0, expense: 0 };
-      map[iso].expense += Number(e.amount) || 0;
+      if (filterMode === 'today') return iso === todayISO;
+      if (filterMode === 'month') return iso.startsWith(selectedMonth);
+      if (filterMode === 'dateRange') {
+        if (fromDate && iso < fromDate) return false;
+        if (toDate && iso > toDate) return false;
+        return true;
+      }
+      return true;
     });
+  }, [expenses, filterMode, todayISO, selectedMonth, fromDate, toDate]);
 
-    return Object.keys(map)
-      .sort()
-      .map((d) => ({
-        date: d,
-        shortDate: d.slice(5),
-        income: map[d].income,
-        expense: map[d].expense,
-        net: map[d].income - map[d].expense,
-      }));
-  }, [filteredSales, filteredExpenses]);
+  const totalSales = useMemo(
+    () =>
+      filteredSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0),
+    [filteredSales]
+  );
 
-  const chartGeometry = useMemo(() => {
-    if (chartSeries.length === 0) return null;
-    const width = 760;
-    const height = 230;
-    const padX = 46;
-    const padTop = 30;
-    const padBottom = 30;
+  const totalExpense = useMemo(
+    () =>
+      filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+    [filteredExpenses]
+  );
 
-    const maxVal = Math.max(
-      ...chartSeries.map((c) => Math.max(c.income, c.expense)),
-      100
-    );
-    const plotW = width - padX * 2;
-    const plotH = height - padTop - padBottom;
-
-    const points = chartSeries.map((item, idx) => {
-      const x =
-        chartSeries.length === 1
-          ? width / 2
-          : padX + (idx / (chartSeries.length - 1)) * plotW;
-      const yIncome = padTop + plotH - (item.income / maxVal) * plotH;
-      const yExpense = padTop + plotH - (item.expense / maxVal) * plotH;
-      return { ...item, x, yIncome, yExpense };
-    });
-
-    const incomeLine = points
-      .map(
-        (p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yIncome.toFixed(1)}`
-      )
-      .join(' ');
-
-    const expenseLine = points
-      .map(
-        (p, i) =>
-          `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yExpense.toFixed(1)}`
-      )
-      .join(' ');
-
-    const incomeArea =
-      points.length === 1
-        ? `M ${points[0].x - 30} ${padTop + plotH} L ${points[0].x - 30} ${
-            points[0].yIncome
-          } L ${points[0].x + 30} ${points[0].yIncome} L ${
-            points[0].x + 30
-          } ${padTop + plotH} Z`
-        : `${incomeLine} L ${points[points.length - 1].x.toFixed(1)} ${(
-            padTop + plotH
-          ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(
-            1
-          )} Z`;
-
-    return {
-      width,
-      height,
-      padX,
-      padTop,
-      padBottom,
-      maxVal,
-      points,
-      incomeLine,
-      expenseLine,
-      incomeArea,
-    };
-  }, [chartSeries]);
+  const netProfit = totalSales - totalExpense;
+  const isProfit = netProfit >= 0;
 
   const getActiveFilterLabel = () => {
     if (filterMode === 'today') return `Today (${todayISO})`;
     if (filterMode === 'month') return `Month: ${selectedMonth}`;
     if (filterMode === 'dateRange') return `${fromDate} to ${toDate}`;
-    return 'All Time Statement';
+    return 'All Time Records';
   };
 
-  const handleExportPnLExcel = () => {
-    const headers = ['Date', 'Expense Item', 'Qty', 'Expense Amount (INR)'];
-    const rows = filteredExpenses.map((e) => [
-      `"${e.isoDate || ''}"`,
-      `"${(e.item || '').replace(/"/g, '""')}"`,
-      `"${e.qty || '-'}"`,
-      Number(e.amount || 0).toFixed(2),
-    ]);
-
-    const summaryRows = [
-      [],
-      ['SUMMARY', getActiveFilterLabel(), '', ''],
-      ['Total Sales Income', '', '', totalIncome.toFixed(2)],
-      ['Total Expenses', '', '', totalExpense.toFixed(2)],
-      [isProfit ? 'NET PROFIT' : 'NET LOSS', '', '', netProfitLoss.toFixed(2)],
-    ];
-
-    const csvString =
-      '\uFEFF' +
-      [
-        headers.join(','),
-        ...rows.map((r) => r.join(',')),
-        ...summaryRows.map((r) => r.join(',')),
-      ].join('\n');
-
-    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const safeLabel = getActiveFilterLabel().replace(/[^a-zA-Z0-9_-]/g, '_');
-    link.setAttribute('download', `11_11_Cafe_ProfitLoss_${safeLabel}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  // Dedicated P&L Print Trigger (Fixes blank print issue)
+  const handlePrintPnL = () => {
+    document.body.classList.remove('print-thermal-mode');
+    document.body.classList.add('print-pnl-mode');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('print-pnl-mode');
+    }, 1000);
   };
-
-  const pnlAnimKey = `${filterMode}-${selectedMonth}-${fromDate}-${toDate}-${chartSeries.length}-${totalExpense}`;
 
   return (
     <main className="main-container medium-container">
-      {/* 1. DASHBOARD HEADER & DATE FILTER BAR */}
+      {/* 1. HEADER & FILTER BAR */}
       <section className="dashboard-header-card">
         <div className="dashboard-top-bar">
           <div className="filter-title-box">
             <Filter size={20} className="indigo-icon" />
             <div>
-              <h2 className="card-heading">Owner Profit &amp; Loss Dashboard</h2>
+              <h2 className="card-heading">
+                11:11 Cafe · Owner Profit &amp; Loss Dashboard
+              </h2>
               <p className="muted-text">
                 Period: <strong>{getActiveFilterLabel()}</strong> · Daily
-                expenses sync from Counter Billing
+                Expenses Synced Live
               </p>
             </div>
           </div>
@@ -323,10 +288,7 @@ export default function ProfitLossPage({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => {
-                  setFilterMode(tab.id);
-                  setHoveredPt(null);
-                }}
+                onClick={() => setFilterMode(tab.id)}
                 className={`filter-pill-btn ${
                   filterMode === tab.id ? 'active' : ''
                 }`}
@@ -336,16 +298,13 @@ export default function ProfitLossPage({
             ))}
             <button
               type="button"
-              onClick={() => {
-                setFilterMode('all');
-                setHoveredPt(null);
-              }}
+              onClick={() => setFilterMode('all')}
               className={`filter-pill-btn ${
                 filterMode === 'all' ? 'active' : ''
               }`}
             >
               <RotateCcw size={13} />
-              All Time
+              All History
             </button>
           </div>
         </div>
@@ -388,391 +347,106 @@ export default function ProfitLossPage({
         )}
       </section>
 
-      {/* 2. UNIFIED 4-CARD DASHBOARD KPI GRID */}
-      <section className="dashboard-kpi-grid">
-        <div
-          className={`highlight-card ${
-            todayStats.net >= 0 ? 'emerald-highlight' : 'rose-highlight'
-          }`}
-        >
-          <div
-            className={`highlight-icon ${
-              todayStats.net >= 0 ? 'emerald-bg' : 'rose-bg'
-            }`}
-          >
-            {todayStats.net >= 0 ? (
-              <TrendingUp size={22} />
-            ) : (
-              <TrendingDown size={22} />
-            )}
-          </div>
-          <div>
-            <span className="small-label">
-              TODAY&apos;S {todayStats.net >= 0 ? 'PROFIT' : 'LOSS'}
-            </span>
-            <p
-              className={`highlight-amount ${
-                todayStats.net >= 0 ? 'emerald' : 'rose'
-              }`}
-            >
-              {todayStats.net >= 0 ? '+' : '-'}₹
-              {Math.abs(todayStats.net).toFixed(0)}
-            </p>
-            <p className="muted-text">
-              In: ₹{todayStats.income.toFixed(0)} · Out: ₹
-              {todayStats.expense.toFixed(0)}
-            </p>
-          </div>
-        </div>
-
-        <div
-          className={`highlight-card ${
-            monthStats.net >= 0 ? 'indigo-highlight' : 'rose-highlight'
-          }`}
-        >
-          <div
-            className={`highlight-icon ${
-              monthStats.net >= 0 ? 'indigo-bg' : 'rose-bg'
-            }`}
-          >
-            <Wallet size={22} />
-          </div>
-          <div>
-            <span className="small-label">MONTH NET ({monthStats.month})</span>
-            <p
-              className={`highlight-amount ${
-                monthStats.net >= 0 ? 'indigo' : 'rose'
-              }`}
-            >
-              {monthStats.net >= 0 ? '+' : '-'}₹
-              {Math.abs(monthStats.net).toFixed(0)}
-            </p>
-            <p className="muted-text">
-              In: ₹{monthStats.income.toFixed(0)} · Out: ₹
-              {monthStats.expense.toFixed(0)}
-            </p>
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap emerald-bg">
+      {/* 2. 3-CARD P&L SUMMARY GRID */}
+      <section className="pnl-summary-grid">
+        <div className="highlight-card emerald-highlight">
+          <div className="highlight-icon emerald-bg">
             <IndianRupee size={22} />
           </div>
           <div>
-            <p className="small-label">
-              PERIOD INCOME ({filteredSales.length})
+            <span className="small-label">TOTAL SALES</span>
+            <p className="highlight-amount emerald">
+              ₹{totalSales.toFixed(2)}
             </p>
-            <p className="kpi-value emerald">₹{totalIncome.toFixed(2)}</p>
-            <p className="muted-text">Gross counter sales</p>
+            <p className="muted-text">{filteredSales.length} Orders</p>
           </div>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-icon-wrap rose-bg">
-            <Receipt size={22} />
+        <div className="highlight-card rose-highlight">
+          <div className="highlight-icon rose-bg">
+            <Wallet size={22} />
           </div>
           <div>
-            <p className="small-label">
-              PERIOD EXPENSES ({filteredExpenses.length})
+            <span className="small-label">TOTAL EXPENSES</span>
+            <p className="highlight-amount rose">
+              ₹{totalExpense.toFixed(2)}
             </p>
-            <p className="kpi-value rose">₹{totalExpense.toFixed(2)}</p>
-            <p className="muted-text">
-              Net: {isProfit ? '+' : '-'}₹{Math.abs(netProfitLoss).toFixed(0)}
-            </p>
+            <p className="muted-text">{filteredExpenses.length} Entries</p>
           </div>
         </div>
-      </section>
 
-      {/* 3. SPLIT ANALYTICS PANEL: LEFT CHART + RIGHT COMPACT NIGHTLY P&L BILL */}
-      <section className="dashboard-split-grid">
-        <div className="card trading-chart-card">
-          <div className="chart-header-row">
-            <div className="chart-title-wrap">
-              <BarChart3 size={20} className="indigo-icon" />
-              <div>
-                <h3 className="card-heading">Income vs Expense Trend</h3>
-                <p className="muted-text">{getActiveFilterLabel()}</p>
-              </div>
-            </div>
-
-            <div className="chart-legend-row">
-              <span className="legend-item">
-                <span className="legend-dot green" /> Income
-              </span>
-              <span className="legend-item">
-                <span className="legend-dot red" /> Expense
-              </span>
-            </div>
-          </div>
-
-          {!chartGeometry ? (
-            <div className="empty-chart-box">
-              No income or expense entries for {getActiveFilterLabel()}
-            </div>
-          ) : (
-            <div className="trading-svg-wrapper">
-              <svg
-                key={pnlAnimKey}
-                viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-                className="trading-svg"
-              >
-                <defs>
-                  <linearGradient
-                    id="pnlIncomeGrad"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-
-                {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-                  const yPos =
-                    chartGeometry.padTop +
-                    (chartGeometry.height -
-                      chartGeometry.padTop -
-                      chartGeometry.padBottom) *
-                      ratio;
-                  const labelVal = Math.round(
-                    chartGeometry.maxVal * (1 - ratio)
-                  );
-                  return (
-                    <g key={idx}>
-                      <line
-                        x1={chartGeometry.padX}
-                        y1={yPos}
-                        x2={chartGeometry.width - chartGeometry.padX}
-                        y2={yPos}
-                        stroke="#cbd5e1"
-                        strokeDasharray="4 4"
-                        strokeWidth="1"
-                      />
-                      <text
-                        x={chartGeometry.padX - 6}
-                        y={yPos + 4}
-                        textAnchor="end"
-                        fontSize="10"
-                        fill="#475569"
-                      >
-                        ₹{labelVal}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                <path
-                  d={chartGeometry.incomeArea}
-                  fill="url(#pnlIncomeGrad)"
-                  className="anim-area-fade"
-                />
-                <path
-                  d={chartGeometry.incomeLine}
-                  fill="none"
-                  stroke="#059669"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="anim-line-draw"
-                />
-                <path
-                  d={chartGeometry.expenseLine}
-                  fill="none"
-                  stroke="#e11d48"
-                  strokeWidth="3"
-                  strokeDasharray="6 3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="anim-line-draw-delay"
-                />
-
-                {chartGeometry.points.map((pt, i) => {
-                  const isLast = i === chartGeometry.points.length - 1;
-                  const delaySec = Math.min(0.2 + i * 0.12, 1.2);
-                  return (
-                    <g
-                      key={pt.date}
-                      className="anim-point-pop"
-                      style={{ animationDelay: `${delaySec}s` }}
-                      onMouseEnter={() => setHoveredPt(pt)}
-                      onMouseLeave={() => setHoveredPt(null)}
-                      onClick={() =>
-                        setHoveredPt(hoveredPt?.date === pt.date ? null : pt)
-                      }
-                    >
-                      {isLast && (
-                        <circle
-                          cx={pt.x}
-                          cy={pt.yIncome}
-                          r="5"
-                          fill="#10b981"
-                          className="anim-pulse-ring"
-                        />
-                      )}
-                      <circle
-                        cx={pt.x}
-                        cy={pt.yIncome}
-                        r="4.5"
-                        fill="#ffffff"
-                        stroke="#059669"
-                        strokeWidth="2.5"
-                        className="chart-interactive-point"
-                      />
-                      <circle
-                        cx={pt.x}
-                        cy={pt.yExpense}
-                        r="4.5"
-                        fill="#ffffff"
-                        stroke="#e11d48"
-                        strokeWidth="2.5"
-                        className="chart-interactive-point"
-                      />
-                      {(chartGeometry.points.length <= 10 ||
-                        i % Math.ceil(chartGeometry.points.length / 8) ===
-                          0) && (
-                        <text
-                          x={pt.x}
-                          y={chartGeometry.height - 8}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fill="#334155"
-                        >
-                          {pt.shortDate}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-
-                {hoveredPt && (
-                  <g
-                    transform={`translate(${Math.min(
-                      Math.max(hoveredPt.x - 65, 50),
-                      chartGeometry.width - 140
-                    )}, ${Math.max(
-                      Math.min(hoveredPt.yIncome, hoveredPt.yExpense) - 62,
-                      4
-                    )})`}
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    <rect
-                      width="130"
-                      height="50"
-                      rx="7"
-                      fill="#0f172a"
-                      opacity="0.95"
-                    />
-                    <text
-                      x="65"
-                      y="14"
-                      textAnchor="middle"
-                      fontSize="9"
-                      fill="#cbd5e1"
-                    >
-                      {hoveredPt.date}
-                    </text>
-                    <text
-                      x="65"
-                      y="28"
-                      textAnchor="middle"
-                      fontSize="10"
-                      fontWeight="bold"
-                      fill="#34d399"
-                    >
-                      In: ₹{hoveredPt.income.toFixed(0)} | Out: ₹
-                      {hoveredPt.expense.toFixed(0)}
-                    </text>
-                    <text
-                      x="65"
-                      y="42"
-                      textAnchor="middle"
-                      fontSize="10"
-                      fontWeight="bold"
-                      fill={hoveredPt.net >= 0 ? '#60a5fa' : '#fb7185'}
-                    >
-                      Net: {hoveredPt.net >= 0 ? '+' : '-'}₹
-                      {Math.abs(hoveredPt.net).toFixed(0)}
-                    </text>
-                  </g>
-                )}
-              </svg>
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT PANEL: COMPACT NIGHTLY P&L BILL (ONLY TOTALS) */}
-        <div className="card">
-          <div className="chart-header-row">
-            <h3 className="card-heading">P&amp;L Bill</h3>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="btn-primary"
-            >
-              <Printer size={16} />
-              Print Bill
-            </button>
-          </div>
-
-          <div className="pnl-receipt-card">
-            <div className="receipt-top-center dashed-bottom">
-              <p className="shop-receipt-name">11:11 CAFE</p>
-              <p className="bold-text">DAILY PROFIT &amp; LOSS BILL</p>
-              <p className="muted-text">{getActiveFilterLabel()}</p>
-            </div>
-
-            <div>
-              <div className="pnl-receipt-row">
-                <span>TOTAL BILLS:</span>
-                <span className="bold-text">{filteredSales.length}</span>
-              </div>
-              <div className="pnl-receipt-row">
-                <span>TOTAL SALES:</span>
-                <span className="bold-text">+₹{totalIncome.toFixed(2)}</span>
-              </div>
-              <div className="pnl-receipt-row">
-                <span>TOTAL EXPENSES ({filteredExpenses.length}):</span>
-                <span className="bold-text">-₹{totalExpense.toFixed(2)}</span>
-              </div>
-              <div className="pnl-receipt-total">
-                <span>{isProfit ? 'NET PROFIT:' : 'NET LOSS:'}</span>
-                <span>
-                  {isProfit ? '+' : '-'}₹{Math.abs(netProfitLoss).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            <p className="thank-you-text">
-              Generated on {new Date().toLocaleDateString('en-GB')}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. FULL-WIDTH RECORDED EXPENSES LEDGER TABLE (DETAILED ITEMS HERE) */}
-      <section className="card no-padding">
-        <div className="table-header-bar">
-          <h3>Recorded Expenses Ledger ({filteredExpenses.length})</h3>
-          <button
-            type="button"
-            onClick={handleExportPnLExcel}
-            className="btn-emerald"
+        <div
+          className={`highlight-card ${
+            isProfit ? 'indigo-highlight' : 'rose-highlight'
+          }`}
+        >
+          <div
+            className={`highlight-icon ${isProfit ? 'indigo-bg' : 'rose-bg'}`}
           >
-            <Download size={15} />
-            Export CSV
-          </button>
-        </div>
-
-        {filteredExpenses.length === 0 ? (
-          <div className="empty-history-state">
-            <p className="bold-text">No expenses recorded for this period</p>
-            <p className="muted-text">
-              Staff can log daily expenses directly from the Billing screen.
-            </p>
+            {isProfit ? <TrendingUp size={22} /> : <TrendingDown size={22} />}
           </div>
-        ) : (
+          <div>
+            <span className="small-label">
+              {isProfit ? 'NET PROFIT' : 'NET LOSS'}
+            </span>
+            <p className={`highlight-amount ${isProfit ? 'indigo' : 'rose'}`}>
+              {isProfit ? '+' : '-'}₹{Math.abs(netProfit).toFixed(2)}
+            </p>
+            <p className="muted-text">{getActiveFilterLabel()}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. TWO-COLUMN: LEFT EXPENSES LEDGER + RIGHT PRINTABLE NIGHT SLIP */}
+      <section className="pnl-two-col">
+        {/* LEFT COLUMN: EXPENSE ENTRY & TABLE */}
+        <div className="card no-padding">
+          <div className="table-header-bar">
+            <h3>Cafe Expenses ({filteredExpenses.length})</h3>
+          </div>
+
+          {/* Quick Add Expense Form */}
+          <form
+            onSubmit={handleAddExpense}
+            style={{
+              padding: '14px 16px',
+              borderBottom: '1.5px solid var(--border-subtle)',
+              display: 'grid',
+              gridTemplateColumns: '1.6fr 0.8fr 1fr auto',
+              gap: '8px',
+            }}
+          >
+            <input
+              type="text"
+              value={expItem}
+              onChange={(e) => setExpItem(e.target.value)}
+              placeholder="Expense Item (e.g. Milk)"
+              className="input-field"
+              required
+            />
+            <input
+              type="text"
+              value={expQty}
+              onChange={(e) => setExpQty(e.target.value)}
+              placeholder="Qty"
+              className="input-field"
+            />
+            <input
+              type="number"
+              min="1"
+              step="0.01"
+              value={expAmount}
+              onChange={(e) => setExpAmount(e.target.value)}
+              placeholder="Amount ₹"
+              className="input-field"
+              required
+            />
+            <button type="submit" disabled={savingExp} className="btn-primary">
+              <PlusCircle size={16} />
+              {savingExp ? '...' : 'Add'}
+            </button>
+          </form>
+
           <div className="table-responsive">
             <table className="sales-table">
               <thead>
@@ -780,35 +454,110 @@ export default function ProfitLossPage({
                   <th>Date</th>
                   <th>Expense Item</th>
                   <th>Qty</th>
-                  <th className="text-right">Price</th>
-                  <th className="text-right">Action</th>
+                  <th className="text-right">Amount</th>
+                  <th style={{ textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredExpenses.map((exp) => (
-                  <tr key={exp.id}>
-                    <td className="muted-text">{exp.isoDate}</td>
-                    <td className="bold-text">{exp.item}</td>
-                    <td className="muted-text">{exp.qty || '-'}</td>
-                    <td className="text-right bold-text">
-                      ₹{Number(exp.amount || 0).toFixed(2)}
-                    </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExpense(exp.id)}
-                        className="btn-icon-danger"
-                        title="Delete Expense"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                {loadingExp ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="muted-text"
+                      style={{ textAlign: 'center', padding: '20px' }}
+                    >
+                      Loading expenses...
                     </td>
                   </tr>
-                ))}
+                ) : filteredExpenses.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="muted-text"
+                      style={{ textAlign: 'center', padding: '24px' }}
+                    >
+                      No expenses recorded for {getActiveFilterLabel()}.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredExpenses.map((exp) => (
+                    <tr key={exp.id || exp._id}>
+                      <td className="muted-text">
+                        {normalizeDate(exp.isoDate || exp.date)}
+                      </td>
+                      <td className="bold-text">{exp.item}</td>
+                      <td className="muted-text">{exp.qty || '1'}</td>
+                      <td
+                        className="text-right bold-text"
+                        style={{ color: '#be123c' }}
+                      >
+                        ₹{Number(exp.amount || 0).toFixed(2)}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteExpense(exp)}
+                          className="menu-action-btn delete"
+                          title="Delete Expense"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-        )}
+        </div>
+
+        {/* RIGHT COLUMN: COMPACT NIGHTLY P&L RECEIPT SLIP (PRINTABLE) */}
+        <div className="form-stack">
+          <div className="pnl-receipt-card">
+            <div className="receipt-top-center dashed-bottom">
+              <h4 className="shop-receipt-name">11:11 CAFE</h4>
+              <p className="receipt-meta">PROFIT &amp; LOSS SUMMARY SLIP</p>
+              <p className="receipt-meta" style={{ marginTop: '4px' }}>
+                Period: <strong>{getActiveFilterLabel()}</strong>
+              </p>
+            </div>
+
+            <div className="pnl-receipt-row">
+              <span>Total Orders:</span>
+              <span className="bold-text">{filteredSales.length}</span>
+            </div>
+
+            <div className="pnl-receipt-row">
+              <span>Total Sales Revenue:</span>
+              <span className="bold-text">₹{totalSales.toFixed(2)}</span>
+            </div>
+
+            <div className="pnl-receipt-row">
+              <span>Total Cafe Expenses:</span>
+              <span className="bold-text">₹{totalExpense.toFixed(2)}</span>
+            </div>
+
+            <div className="pnl-receipt-total">
+              <span>{isProfit ? 'NET PROFIT:' : 'NET LOSS:'}</span>
+              <span>
+                {isProfit ? '+' : '-'}₹{Math.abs(netProfit).toFixed(2)}
+              </span>
+            </div>
+
+            <p className="thank-you-text">
+              Generated on {todayISO} · 11:11 Cafe POS
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handlePrintPnL}
+            className="btn-primary full-width"
+          >
+            <Printer size={18} />
+            Print Profit &amp; Loss Slip
+          </button>
+        </div>
       </section>
     </main>
   );
