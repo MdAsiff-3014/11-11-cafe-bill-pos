@@ -1,4 +1,3 @@
-/ src/components/DualReceiptModal.jsx
 import React, { useState } from "react";
 import { Printer, Usb, X, CheckCircle2 } from "lucide-react";
 import { printDualReceiptUSB } from "./thermalPrinter";
