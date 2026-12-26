@@ -302,7 +302,8 @@ export default function App() {
       />
 
       <DualReceiptModal
-        receipt={dualReceiptData}
+        isOpen={Boolean(dualReceiptData)}
+        orderData={dualReceiptData}
         onClose={() => setDualReceiptData(null)}
       />
     </div>

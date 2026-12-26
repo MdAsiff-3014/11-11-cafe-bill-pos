@@ -12,7 +12,9 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
   const items = orderData.items || [];
   const billNo = orderData.billNumber || orderData.orderNumber || "01";
   const packingCharge = Number(orderData.packingCharge || 0);
-  const totalAmount = Number(orderData.totalAmount || orderData.total || 0).toFixed(2);
+  const totalAmount = Number(
+    orderData.totalAmount || orderData.total || 0
+  ).toFixed(2);
   const formattedDate = orderData.date || new Date().toLocaleString("en-IN");
 
   // 1. Primary: Direct USB ESC/POS Print with Guaranteed Hardware Auto-Cut
@@ -45,7 +47,7 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
         {/* Top Action Bar (Hidden during print) */}
         <div className="receipt-modal-actions no-print">
           <div className="action-left">
-            <h3>Print Receipt & KOT</h3>
+            <h3>Print Receipt &amp; KOT</h3>
             {statusMsg && (
               <span className="print-status-badge">
                 <CheckCircle2 size={14} /> {statusMsg}
@@ -102,7 +104,9 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
             </div>
             {(orderData.tableNumber || orderData.orderType) && (
               <div className="receipt-meta">
-                {orderData.tableNumber && <span>Table: {orderData.tableNumber}</span>}
+                {orderData.tableNumber && (
+                  <span>Table: {orderData.tableNumber}</span>
+                )}
                 {orderData.orderType && <span>Type: {orderData.orderType}</span>}
               </div>
             )}
@@ -121,7 +125,7 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
               <tbody>
                 {items.map((item, idx) => {
                   const qty = Number(item.quantity || item.qty || 1);
-                  const price = Number(item.price || 0);
+                  const price = Number(item.rate || item.price || 0);
                   return (
                     <tr key={idx}>
                       <td className="col-item">{item.name || item.dishName}</td>
@@ -174,7 +178,9 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
             </div>
             {(orderData.tableNumber || orderData.orderType) && (
               <div className="receipt-meta bold-text">
-                {orderData.tableNumber && <span>Table: {orderData.tableNumber}</span>}
+                {orderData.tableNumber && (
+                  <span>Table: {orderData.tableNumber}</span>
+                )}
                 {orderData.orderType && <span>Type: {orderData.orderType}</span>}
               </div>
             )}
