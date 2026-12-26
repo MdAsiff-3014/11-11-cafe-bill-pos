@@ -1,6 +1,10 @@
 import React, { useState } from "react";
-import { Printer, Usb, X, CheckCircle2 } from "lucide-react";
-import { printDualReceiptUSB } from "./thermalPrinter";
+import { Printer, Usb, Smartphone, X, CheckCircle2 } from "lucide-react";
+import {
+  isMobileOrTablet,
+  printDualReceiptUSB,
+  printDualReceiptRawBT,
+} from "./thermalPrinter";
 import "./DualReceiptPrint.css";
 
 // Smart helper to extract qty, unitPrice, and lineTotal regardless of field name
@@ -35,6 +39,7 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
 
   if (!isOpen || !orderData) return null;
 
+  const isMobile = isMobileOrTablet();
   const items = orderData.items || [];
   const billNo = orderData.billNumber || orderData.orderNumber || "01";
   const packingCharge = Number(orderData.packingCharge || 0);
@@ -49,26 +54,36 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
 
   const formattedDate = orderData.date || new Date().toLocaleString("en-IN");
 
-  // 1. Primary: Direct USB ESC/POS Print with Guaranteed Hardware Auto-Cut
-  const handleDirectUSBPrint = async (mode = "BOTH") => {
+  // Unified Primary Print:
+  // - On Android Mobile/Tablet: Sends raw ESC/POS + Auto-Cut directly to RawBT
+  // - On Desktop/Laptop: Sends raw ESC/POS + Auto-Cut via Web Serial USB
+  const handleSmartAutoCutPrint = async (mode = "BOTH") => {
     setPrinting(true);
     setStatusMsg("");
+
+    const options = {
+      printCustomer: mode === "BOTH" || mode === "CUSTOMER",
+      printKOT: mode === "BOTH" || mode === "KOT",
+    };
+
     try {
-      await printDualReceiptUSB(orderData, {
-        printCustomer: mode === "BOTH" || mode === "CUSTOMER",
-        printKOT: mode === "BOTH" || mode === "KOT",
-      });
-      setStatusMsg("Printed & Auto-Cut Done!");
+      if (isMobile) {
+        printDualReceiptRawBT(orderData, options);
+        setStatusMsg("Sent to RawBT (Auto-Cut)!");
+      } else {
+        await printDualReceiptUSB(orderData, options);
+        setStatusMsg("Printed & Auto-Cut Done!");
+      }
     } catch (err) {
-      console.error("USB Print Error:", err);
-      setStatusMsg("USB not selected — opening driver print...");
+      console.error("Direct Print Error:", err);
+      setStatusMsg("Direct connection skipped — opening driver print...");
       setTimeout(() => window.print(), 300);
     } finally {
       setPrinting(false);
     }
   };
 
-  // 2. Fallback: Browser / Windows Driver Print
+  // Fallback: Browser / System Driver Print
   const handleBrowserPrint = () => {
     window.print();
   };
@@ -90,16 +105,20 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
           <div className="action-buttons">
             <button
               className="btn-usb-print"
-              onClick={() => handleDirectUSBPrint("BOTH")}
+              onClick={() => handleSmartAutoCutPrint("BOTH")}
               disabled={printing}
             >
-              <Usb size={16} />
-              {printing ? "Printing..." : "Direct USB Print (Auto-Cut)"}
+              {isMobile ? <Smartphone size={16} /> : <Usb size={16} />}
+              {printing
+                ? "Printing..."
+                : isMobile
+                ? "Mobile Print (Auto-Cut)"
+                : "Direct USB Print (Auto-Cut)"}
             </button>
 
             <button
               className="btn-secondary-print"
-              onClick={() => handleDirectUSBPrint("CUSTOMER")}
+              onClick={() => handleSmartAutoCutPrint("CUSTOMER")}
               disabled={printing}
             >
               Bill Only
@@ -108,7 +127,7 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
             <button
               className="btn-secondary-print"
               onClick={handleBrowserPrint}
-              title="Fallback Windows Driver Print"
+              title="Fallback System Driver Print"
             >
               <Printer size={16} /> Driver Print
             </button>

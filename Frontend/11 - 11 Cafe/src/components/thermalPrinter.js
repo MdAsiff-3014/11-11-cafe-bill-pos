@@ -16,11 +16,21 @@ const CMD = {
   DOUBLE_SIZE: [GS, 0x21, 0x11], // Big Heading (16-18px equivalent)
   NORMAL_SIZE: [GS, 0x21, 0x00],
   FEED_5_LINES: [ESC, 0x64, 0x05], // Feed 5 lines so cutter clears text cleanly
-  AUTO_CUT: [GS, 0x56, 0x42, 0x00], // Feed & Cut command compatible with ATPOS AT-301
+  AUTO_CUT_FEED: [GS, 0x56, 0x42, 0x00], // Feed & Cut (GS V B 0)
+  AUTO_CUT_FULL: [GS, 0x56, 0x00], // Standard Full Cut fallback (GS V 0)
 };
 
 // 80mm paper = 48 characters per line in standard Font A
 const LINE_WIDTH = 48;
+
+export function isMobileOrTablet() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+    (navigator.maxTouchPoints > 1 && !("serial" in navigator))
+  );
+}
 
 function padRight(text, length) {
   const str = String(text || "");
@@ -51,7 +61,6 @@ function divider(char = "-") {
 function extractItemPricing(item) {
   const qty = Number(item.quantity ?? item.qty ?? 1) || 1;
 
-  // Check all common unit price field names
   let unitPrice = Number(
     item.price ??
       item.unitPrice ??
@@ -62,17 +71,14 @@ function extractItemPricing(item) {
       0
   );
 
-  // Check if line total exists separately
   let lineTotal = Number(
     item.total ?? item.totalPrice ?? item.subtotal ?? item.lineTotal ?? 0
   );
 
-  // Fallback 1: If unitPrice is 0 but lineTotal exists, derive unitPrice
   if (unitPrice === 0 && lineTotal > 0) {
     unitPrice = lineTotal / qty;
   }
 
-  // Fallback 2: Calculate lineTotal from unitPrice * qty
   if (lineTotal === 0 && unitPrice > 0) {
     lineTotal = unitPrice * qty;
   }
@@ -80,13 +86,12 @@ function extractItemPricing(item) {
   return { qty, unitPrice, lineTotal };
 }
 
-// Connect & remember USB printer port
+// Connect & remember USB printer port (Desktop / Laptop)
 export async function connectThermalPrinter() {
   if (!("serial" in navigator)) {
-    throw new Error("Web Serial API not supported. Use Chrome or Edge.");
+    throw new Error("Web Serial API not supported on this device.");
   }
 
-  // Reuse already authorized port if available
   if (!savedPort) {
     const ports = await navigator.serial.getPorts();
     if (ports.length > 0) {
@@ -174,7 +179,7 @@ function buildCustomerBillBytes(order) {
     pushText(divider("-"));
   }
 
-  // Total (No GST) - fallback to calculated sum if order total missing
+  // Total (No GST)
   const rawGrandTotal = Number(
     order?.totalAmount ?? order?.total ?? calculatedItemsSum + packingCharge
   );
@@ -192,7 +197,7 @@ function buildCustomerBillBytes(order) {
 
   // Feed & Auto-Cut
   pushBytes(CMD.FEED_5_LINES);
-  pushBytes(CMD.AUTO_CUT);
+  pushBytes(CMD.AUTO_CUT_FEED);
 
   return mergeUint8Arrays(chunks);
 }
@@ -247,7 +252,7 @@ function buildKOTBytes(order) {
 
   // Feed & Auto-Cut KOT separately
   pushBytes(CMD.FEED_5_LINES);
-  pushBytes(CMD.AUTO_CUT);
+  pushBytes(CMD.AUTO_CUT_FEED);
 
   return mergeUint8Arrays(chunks);
 }
@@ -263,7 +268,17 @@ function mergeUint8Arrays(arrays) {
   return result;
 }
 
-// Main function: Prints Customer Bill (Cuts) -> Waits for blade -> Prints KOT (Cuts)
+function uint8ToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const sub = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode.apply(null, sub);
+  }
+  return btoa(binary);
+}
+
+// 1. Desktop / Laptop: Direct USB ESC/POS Print with Hardware Auto-Cut
 export async function printDualReceiptUSB(
   order,
   { printCustomer = true, printKOT = true } = {}
@@ -275,7 +290,6 @@ export async function printDualReceiptUSB(
     if (printCustomer) {
       const customerBytes = buildCustomerBillBytes(order);
       await writer.write(customerBytes);
-      // Give ATPOS AT-301 cutter 1 second to complete physical blade cut
       await new Promise((r) => setTimeout(r, 1000));
     }
 
@@ -286,4 +300,26 @@ export async function printDualReceiptUSB(
   } finally {
     writer.releaseLock();
   }
+}
+
+// 2. Android Mobile & Tablet: Direct RawBT Base64 ESC/POS Print with Auto-Cut
+export function printDualReceiptRawBT(
+  order,
+  { printCustomer = true, printKOT = true } = {}
+) {
+  const parts = [];
+
+  if (printCustomer) {
+    parts.push(buildCustomerBillBytes(order));
+  }
+
+  if (printKOT) {
+    parts.push(buildKOTBytes(order));
+  }
+
+  const combinedBytes = mergeUint8Arrays(parts);
+  const base64Payload = uint8ToBase64(combinedBytes);
+
+  // Triggers RawBT app directly with raw ESC/POS bytes + hardware auto-cut
+  window.location.href = `rawbt:base64,${base64Payload}`;
 }
