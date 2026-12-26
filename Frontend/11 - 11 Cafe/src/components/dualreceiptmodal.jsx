@@ -1,188 +1,213 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, X, Printer } from 'lucide-react';
+/ src/components/DualReceiptModal.jsx
+import React, { useState } from "react";
+import { Printer, Usb, X, CheckCircle2 } from "lucide-react";
+import { printDualReceiptUSB } from "./thermalPrinter";
+import "./DualReceiptPrint.css";
 
-const CAFE_LOGO_URL = '/1111-logo.png';
+const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
+  const [printing, setPrinting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("");
 
-export default function DualReceiptModal({ receipt, onClose }) {
-  const [logoError, setLogoError] = useState(false);
+  if (!isOpen || !orderData) return null;
 
-  const triggerThermalPrint = () => {
-    document.body.classList.remove('print-pnl-mode');
-    document.body.classList.add('print-thermal-mode');
-    window.print();
-    setTimeout(() => {
-      document.body.classList.remove('print-thermal-mode');
-    }, 1000);
+  const items = orderData.items || [];
+  const billNo = orderData.billNumber || orderData.orderNumber || "01";
+  const packingCharge = Number(orderData.packingCharge || 0);
+  const totalAmount = Number(orderData.totalAmount || orderData.total || 0).toFixed(2);
+  const formattedDate = orderData.date || new Date().toLocaleString("en-IN");
+
+  // 1. Primary: Direct USB ESC/POS Print with Guaranteed Hardware Auto-Cut
+  const handleDirectUSBPrint = async (mode = "BOTH") => {
+    setPrinting(true);
+    setStatusMsg("");
+    try {
+      await printDualReceiptUSB(orderData, {
+        printCustomer: mode === "BOTH" || mode === "CUSTOMER",
+        printKOT: mode === "BOTH" || mode === "KOT",
+      });
+      setStatusMsg("Printed & Auto-Cut Done!");
+    } catch (err) {
+      console.error("USB Print Error:", err);
+      setStatusMsg("USB not selected — opening driver print...");
+      setTimeout(() => window.print(), 300);
+    } finally {
+      setPrinting(false);
+    }
   };
 
-  useEffect(() => {
-    if (!receipt) return;
-    const timer = setTimeout(() => {
-      triggerThermalPrint();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [receipt]);
-
-  if (!receipt) return null;
-
-  const totalItemsCount = receipt.items.reduce((s, i) => s + i.qty, 0);
-  const packingFee = Number(receipt.packingCharge || 0);
-  const grandTotal = Number(receipt.total || 0);
+  // 2. Fallback: Browser / Windows Driver Print
+  const handleBrowserPrint = () => {
+    window.print();
+  };
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal-box lg-modal">
-        <div className="receipt-modal-header">
-          <div className="success-title">
-            <CheckCircle2 size={24} className="emerald-icon" />
-            <h3>Order #{receipt.id} Confirmed · Printing 2 Receipts</h3>
+    <div className="receipt-modal-overlay">
+      <div className="receipt-modal-box">
+        {/* Top Action Bar (Hidden during print) */}
+        <div className="receipt-modal-actions no-print">
+          <div className="action-left">
+            <h3>Print Receipt & KOT</h3>
+            {statusMsg && (
+              <span className="print-status-badge">
+                <CheckCircle2 size={14} /> {statusMsg}
+              </span>
+            )}
           </div>
-          <button type="button" onClick={onClose} className="btn-close">
-            <X size={20} />
-          </button>
+
+          <div className="action-buttons">
+            <button
+              className="btn-usb-print"
+              onClick={() => handleDirectUSBPrint("BOTH")}
+              disabled={printing}
+            >
+              <Usb size={16} />
+              {printing ? "Printing..." : "Direct USB Print (Auto-Cut)"}
+            </button>
+
+            <button
+              className="btn-secondary-print"
+              onClick={() => handleDirectUSBPrint("CUSTOMER")}
+              disabled={printing}
+            >
+              Bill Only
+            </button>
+
+            <button
+              className="btn-secondary-print"
+              onClick={handleBrowserPrint}
+              title="Fallback Windows Driver Print"
+            >
+              <Printer size={16} /> Driver Print
+            </button>
+
+            <button className="btn-close-modal" onClick={onClose}>
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        <div className="dual-bills-grid">
-          {/* ================= PRINT 1 (TOP): CUSTOMER BILL (NO GST) ================= */}
-          <div
-            className="receipt-paper solid-border customer-receipt-card receipt-page-break"
-            style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
-          >
-            <div className="receipt-top-center solid-bottom">
-              {!logoError ? (
-                <img
-                  src={CAFE_LOGO_URL}
-                  alt="11:11 Cafe Logo"
-                  className="receipt-logo-img"
-                  onError={() => setLogoError(true)}
-                />
-              ) : (
-                <div className="receipt-logo-fallback">11:11</div>
-              )}
-
-              <h4 className="shop-receipt-name">11:11 CAFE</h4>
-              <p className="receipt-meta">Specialty Coffee &amp; Kitchen</p>
-
-              <div className="receipt-meta-row" style={{ marginTop: '5px' }}>
-                <span>
-                  <strong>Order:</strong> #{receipt.id}
-                </span>
-                <span>{receipt.date}</span>
-              </div>
-              <div className="receipt-meta-row">
-                <span>Customer: {receipt.customer}</span>
-                <span>{receipt.time}</span>
-              </div>
-              {receipt.customerPhone && (
-                <div className="receipt-meta-row">
-                  <span>Phone: {receipt.customerPhone}</span>
-                </div>
-              )}
-              <div className="receipt-mode-label">
-                Type: {receipt.orderType} · Paid via {receipt.payment}
-              </div>
+        {/* Printable Area (80mm Roll / 72mm Printable Width) */}
+        <div className="receipt-preview-scroll">
+          {/* RECEIPT 1: CUSTOMER BILL */}
+          <div className="thermal-receipt-sheet">
+            <div className="receipt-header">
+              <h2 className="cafe-title">11:11 CAFE</h2>
+              <p className="cafe-subtitle">Thank you for visiting!</p>
             </div>
 
-            <div className="receipt-items">
-              <div className="receipt-col-head">
-                <span>ITEM × QTY</span>
-                <span>AMOUNT</span>
-              </div>
-              {receipt.items.map((item, idx) => (
-                <div key={idx} className="customer-item-row">
-                  <span className="receipt-item-name">
-                    {item.name} × {item.qty}
-                  </span>
-                  <span className="bold-text">
-                    ₹{(item.rate * item.qty).toFixed(2)}
-                  </span>
-                </div>
-              ))}
+            <div className="receipt-divider" />
+
+            <div className="receipt-meta">
+              <span>Bill No: #{billNo}</span>
+              <span>{formattedDate}</span>
             </div>
-
-            <div className="receipt-totals dashed-top">
-              <div className="customer-item-row muted-text">
-                <span>Items Subtotal</span>
-                <span>₹{Number(receipt.subtotal || 0).toFixed(2)}</span>
-              </div>
-
-              {packingFee > 0 && (
-                <div className="customer-item-row amber-text">
-                  <span>Takeaway ({totalItemsCount} × ₹5)</span>
-                  <span>+ ₹{packingFee.toFixed(2)}</span>
-                </div>
-              )}
-
-              <div className="receipt-grand-total">
-                <span>GRAND TOTAL</span>
-                <span>₹{grandTotal.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <p className="thank-you-text">
-              Thank you for visiting 11:11 Cafe!
-              <br />
-              Have a wonderful day.
-            </p>
-          </div>
-
-          {/* ================= PRINT 2 (BOTTOM): COMPACT KITCHEN TICKET (KOT) ================= */}
-          <div className="receipt-paper dashed-border kot-receipt-card">
-            <div
-              className="receipt-top-center dashed-bottom"
-              style={{ paddingBottom: '4px', marginBottom: '4px' }}
-            >
-              <span className="token-tag">KITCHEN ORDER TICKET</span>
-              <div className="kot-shop-title">
-                11:11 CAFE · TOKEN #{receipt.id}
-              </div>
-              <p className="kot-datetime">
-                {receipt.date} · {receipt.time}
-              </p>
-              <div className="order-type-stamp">
-                {receipt.orderType.toUpperCase()}
-              </div>
-            </div>
-
-            <div className="receipt-items">
-              <div className="receipt-col-head">
-                <span>ITEM</span>
-                <span>QTY</span>
-              </div>
-              {receipt.items.map((item, idx) => (
-                <div key={idx} className="token-item-row">
-                  <span className="receipt-item-name">{item.name}</span>
-                  <span className="qty-pill">× {item.qty}</span>
-                </div>
-              ))}
-            </div>
-
-            {receipt.specialInstructions && (
-              <div className="kot-instructions-box">
-                NOTE: {receipt.specialInstructions}
+            {(orderData.tableNumber || orderData.orderType) && (
+              <div className="receipt-meta">
+                {orderData.tableNumber && <span>Table: {orderData.tableNumber}</span>}
+                {orderData.orderType && <span>Type: {orderData.orderType}</span>}
               </div>
             )}
 
-            <div className="dashed-top kot-footer-qty">
-              Total Qty: {totalItemsCount}
-            </div>
-          </div>
-        </div>
+            <div className="receipt-divider" />
 
-        <div className="receipt-modal-footer">
-          <button
-            type="button"
-            onClick={triggerThermalPrint}
-            className="btn-primary"
-          >
-            <Printer size={16} />
-            Reprint Both Receipts
-          </button>
-          <button type="button" onClick={onClose} className="btn-secondary">
-            Done
-          </button>
+            <table className="receipt-table">
+              <thead>
+                <tr>
+                  <th className="col-item">Item</th>
+                  <th className="col-qty">Qty</th>
+                  <th className="col-rate">Rate</th>
+                  <th className="col-amt">Amt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, idx) => {
+                  const qty = Number(item.quantity || item.qty || 1);
+                  const price = Number(item.price || 0);
+                  return (
+                    <tr key={idx}>
+                      <td className="col-item">{item.name || item.dishName}</td>
+                      <td className="col-qty">{qty}</td>
+                      <td className="col-rate">{price.toFixed(0)}</td>
+                      <td className="col-amt">{(qty * price).toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div className="receipt-divider" />
+
+            {packingCharge > 0 && (
+              <>
+                <div className="receipt-meta">
+                  <span>Packing Charge</span>
+                  <span>₹{packingCharge.toFixed(2)}</span>
+                </div>
+                <div className="receipt-divider" />
+              </>
+            )}
+
+            <div className="receipt-grand-total">
+              <span>TOTAL</span>
+              <span>₹{totalAmount}</span>
+            </div>
+
+            <div className="receipt-divider" />
+            <p className="receipt-footer">Visit Again!</p>
+          </div>
+
+          {/* RECEIPT 2: KITCHEN ORDER TICKET (KOT) */}
+          <div className="thermal-receipt-sheet kot-sheet">
+            <div className="receipt-header">
+              <h2 className="cafe-title">KITCHEN ORDER (KOT)</h2>
+            </div>
+
+            <div className="receipt-divider" />
+
+            <div className="receipt-meta">
+              <span>Order: #{billNo}</span>
+              <span>
+                {new Date().toLocaleTimeString("en-IN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
+            {(orderData.tableNumber || orderData.orderType) && (
+              <div className="receipt-meta bold-text">
+                {orderData.tableNumber && <span>Table: {orderData.tableNumber}</span>}
+                {orderData.orderType && <span>Type: {orderData.orderType}</span>}
+              </div>
+            )}
+
+            <div className="receipt-divider" />
+
+            <table className="receipt-table">
+              <thead>
+                <tr>
+                  <th className="col-item">Dish Name</th>
+                  <th className="col-qty">Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, idx) => {
+                  const qty = Number(item.quantity || item.qty || 1);
+                  return (
+                    <tr key={idx}>
+                      <td className="col-item">{item.name || item.dishName}</td>
+                      <td className="col-qty bold-text">x{qty}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div className="receipt-divider" />
+          </div>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default DualReceiptModal;

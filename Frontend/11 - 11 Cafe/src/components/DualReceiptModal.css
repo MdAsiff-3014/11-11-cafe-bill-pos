@@ -1,0 +1,274 @@
+/* src/components/DualReceiptPrint.css */
+
+.receipt-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 12px;
+}
+
+.receipt-modal-box {
+  background: #18181b;
+  color: #f4f4f5;
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #27272a;
+}
+
+.receipt-modal-actions {
+  padding: 12px 16px;
+  background: #09090b;
+  border-bottom: 1px solid #27272a;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.action-left h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.print-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #4ade80;
+  margin-top: 2px;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-usb-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-usb-print:hover {
+  background: #15803d;
+}
+
+.btn-usb-print:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #27272a;
+  color: #e4e4e7;
+  border: 1px solid #3f3f46;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-close-modal {
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.receipt-preview-scroll {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #27272a;
+}
+
+/* 80mm Thermal Receipt Exact Dimensions */
+.thermal-receipt-sheet {
+  width: 80mm;
+  max-width: 100%;
+  background: #ffffff;
+  color: #000000;
+  padding: 3mm 4mm; /* 4mm Left/Right Margin -> 72mm Printable Width */
+  box-sizing: border-box;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  line-height: 1.15;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.receipt-header {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.cafe-title {
+  margin: 0;
+  font-size: 17px; /* 16-18px Bold Heading */
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.cafe-subtitle {
+  margin: 2px 0 0;
+  font-size: 11px;
+}
+
+.receipt-divider {
+  border-top: 1px dashed #000000;
+  margin: 5px 0;
+}
+
+.receipt-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  margin-bottom: 2px;
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px; /* 12px Item Name */
+}
+
+.receipt-table th {
+  text-align: left;
+  font-weight: 700;
+  border-bottom: 1px solid #000000;
+  padding-bottom: 3px;
+  font-size: 11px;
+}
+
+.receipt-table td {
+  padding: 3px 0;
+  vertical-align: top;
+}
+
+.col-item {
+  width: 52%;
+  text-align: left;
+  word-break: break-word;
+}
+
+.col-qty {
+  width: 12%;
+  text-align: right;
+}
+
+.col-rate {
+  width: 16%;
+  text-align: right;
+}
+
+.col-amt {
+  width: 20%;
+  text-align: right;
+}
+
+.receipt-grand-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 800;
+  margin: 4px 0;
+}
+
+.receipt-footer {
+  text-align: center;
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bold-text {
+  font-weight: 700;
+}
+
+/* Print Media & Cutter Trigger */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0mm !important;
+  }
+
+  html,
+  body {
+    width: 80mm !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .receipt-modal-overlay,
+  .receipt-modal-box,
+  .receipt-preview-scroll {
+    position: static !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .thermal-receipt-sheet,
+  .thermal-receipt-sheet * {
+    visibility: visible !important;
+  }
+
+  .thermal-receipt-sheet {
+    width: 80mm !important;
+    padding: 2mm 4mm 3mm 4mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .thermal-receipt-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}
