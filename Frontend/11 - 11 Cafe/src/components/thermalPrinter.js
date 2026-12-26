@@ -15,8 +15,8 @@ const CMD = {
   BOLD_OFF: [ESC, 0x45, 0x00],
   DOUBLE_SIZE: [GS, 0x21, 0x11], // Big Heading (16-18px equivalent)
   NORMAL_SIZE: [GS, 0x21, 0x00],
-  FEED_4_LINES: [ESC, 0x64, 0x04], // Feed 4 lines before cutting
-  PARTIAL_CUT: [GS, 0x56, 0x01], // Auto-Cut Command (ATPOS AT-301)
+  FEED_5_LINES: [ESC, 0x64, 0x05], // Feed 5 lines so cutter clears text cleanly
+  AUTO_CUT: [GS, 0x56, 0x42, 0x00], // Feed & Cut command compatible with ATPOS AT-301
 };
 
 // 80mm paper = 48 characters per line in standard Font A
@@ -24,12 +24,16 @@ const LINE_WIDTH = 48;
 
 function padRight(text, length) {
   const str = String(text || "");
-  return str.length >= length ? str.slice(0, length) : str + " ".repeat(length - str.length);
+  return str.length >= length
+    ? str.slice(0, length)
+    : str + " ".repeat(length - str.length);
 }
 
 function padLeft(text, length) {
   const str = String(text || "");
-  return str.length >= length ? str.slice(0, length) : " ".repeat(length - str.length) + str;
+  return str.length >= length
+    ? str.slice(0, length)
+    : " ".repeat(length - str.length) + str;
 }
 
 function formatTwoColumn(left, right) {
@@ -41,6 +45,39 @@ function formatTwoColumn(left, right) {
 
 function divider(char = "-") {
   return char.repeat(LINE_WIDTH) + "\n";
+}
+
+// Smart price extractor: handles any field name from POS state or backend
+function extractItemPricing(item) {
+  const qty = Number(item.quantity ?? item.qty ?? 1) || 1;
+
+  // Check all common unit price field names
+  let unitPrice = Number(
+    item.price ??
+      item.unitPrice ??
+      item.rate ??
+      item.sellingPrice ??
+      item.itemPrice ??
+      item.amount ??
+      0
+  );
+
+  // Check if line total exists separately
+  let lineTotal = Number(
+    item.total ?? item.totalPrice ?? item.subtotal ?? item.lineTotal ?? 0
+  );
+
+  // Fallback 1: If unitPrice is 0 but lineTotal exists, derive unitPrice
+  if (unitPrice === 0 && lineTotal > 0) {
+    unitPrice = lineTotal / qty;
+  }
+
+  // Fallback 2: Calculate lineTotal from unitPrice * qty
+  if (lineTotal === 0 && unitPrice > 0) {
+    lineTotal = unitPrice * qty;
+  }
+
+  return { qty, unitPrice, lineTotal };
 }
 
 // Connect & remember USB printer port
@@ -110,17 +147,18 @@ function buildCustomerBillBytes(order) {
 
   // Items
   const items = order?.items || [];
+  let calculatedItemsSum = 0;
+
   items.forEach((item) => {
-    const name = item.name || item.dishName || "Item";
-    const qty = Number(item.quantity || item.qty || 1);
-    const price = Number(item.price || 0);
-    const total = (qty * price).toFixed(2);
+    const name = item.name || item.dishName || item.title || "Item";
+    const { qty, unitPrice, lineTotal } = extractItemPricing(item);
+    calculatedItemsSum += lineTotal;
 
     pushText(
       padRight(name, 26) +
         padLeft(qty, 5) +
-        padLeft(price.toFixed(0), 8) +
-        padLeft(total, 9) +
+        padLeft(unitPrice.toFixed(0), 8) +
+        padLeft(lineTotal.toFixed(2), 9) +
         "\n"
     );
   });
@@ -130,12 +168,18 @@ function buildCustomerBillBytes(order) {
   // Packing Charge if Take Home
   const packingCharge = Number(order?.packingCharge || 0);
   if (packingCharge > 0) {
-    pushText(formatTwoColumn("Packing Charge:", `Rs.${packingCharge.toFixed(2)}`));
+    pushText(
+      formatTwoColumn("Packing Charge:", `Rs.${packingCharge.toFixed(2)}`)
+    );
     pushText(divider("-"));
   }
 
-  // Total (No GST)
-  const grandTotal = Number(order?.totalAmount || order?.total || 0).toFixed(2);
+  // Total (No GST) - fallback to calculated sum if order total missing
+  const rawGrandTotal = Number(
+    order?.totalAmount ?? order?.total ?? calculatedItemsSum + packingCharge
+  );
+  const grandTotal = rawGrandTotal.toFixed(2);
+
   pushBytes(CMD.BOLD_ON);
   pushBytes(CMD.DOUBLE_SIZE);
   pushText(formatTwoColumn("TOTAL:", `Rs.${grandTotal}`));
@@ -147,8 +191,8 @@ function buildCustomerBillBytes(order) {
   pushText("Visit Again!\n");
 
   // Feed & Auto-Cut
-  pushBytes(CMD.FEED_4_LINES);
-  pushBytes(CMD.PARTIAL_CUT);
+  pushBytes(CMD.FEED_5_LINES);
+  pushBytes(CMD.AUTO_CUT);
 
   return mergeUint8Arrays(chunks);
 }
@@ -194,16 +238,16 @@ function buildKOTBytes(order) {
 
   const items = order?.items || [];
   items.forEach((item) => {
-    const name = item.name || item.dishName || "Item";
-    const qty = Number(item.quantity || item.qty || 1);
+    const name = item.name || item.dishName || item.title || "Item";
+    const qty = Number(item.quantity ?? item.qty ?? 1) || 1;
     pushText(padRight(name, 38) + padLeft(`x${qty}`, 10) + "\n");
   });
 
   pushText(divider("="));
 
   // Feed & Auto-Cut KOT separately
-  pushBytes(CMD.FEED_4_LINES);
-  pushBytes(CMD.PARTIAL_CUT);
+  pushBytes(CMD.FEED_5_LINES);
+  pushBytes(CMD.AUTO_CUT);
 
   return mergeUint8Arrays(chunks);
 }
@@ -219,7 +263,7 @@ function mergeUint8Arrays(arrays) {
   return result;
 }
 
-// Main function: Prints Customer Bill (Cuts) -> Prints KOT (Cuts)
+// Main function: Prints Customer Bill (Cuts) -> Waits for blade -> Prints KOT (Cuts)
 export async function printDualReceiptUSB(
   order,
   { printCustomer = true, printKOT = true } = {}
@@ -231,7 +275,8 @@ export async function printDualReceiptUSB(
     if (printCustomer) {
       const customerBytes = buildCustomerBillBytes(order);
       await writer.write(customerBytes);
-      await new Promise((r) => setTimeout(r, 400));
+      // Give ATPOS AT-301 cutter 1 second to complete physical blade cut
+      await new Promise((r) => setTimeout(r, 1000));
     }
 
     if (printKOT) {

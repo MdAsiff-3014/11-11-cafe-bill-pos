@@ -3,6 +3,32 @@ import { Printer, Usb, X, CheckCircle2 } from "lucide-react";
 import { printDualReceiptUSB } from "./thermalPrinter";
 import "./DualReceiptPrint.css";
 
+// Smart helper to extract qty, unitPrice, and lineTotal regardless of field name
+function getItemPricing(item) {
+  const qty = Number(item.quantity ?? item.qty ?? 1) || 1;
+  let unitPrice = Number(
+    item.rate ??
+      item.price ??
+      item.unitPrice ??
+      item.sellingPrice ??
+      item.itemPrice ??
+      item.amount ??
+      0
+  );
+  let lineTotal = Number(
+    item.total ?? item.totalPrice ?? item.subtotal ?? item.lineTotal ?? 0
+  );
+
+  if (unitPrice === 0 && lineTotal > 0) {
+    unitPrice = lineTotal / qty;
+  }
+  if (lineTotal === 0 && unitPrice > 0) {
+    lineTotal = unitPrice * qty;
+  }
+
+  return { qty, unitPrice, lineTotal };
+}
+
 const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
   const [printing, setPrinting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
@@ -12,9 +38,15 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
   const items = orderData.items || [];
   const billNo = orderData.billNumber || orderData.orderNumber || "01";
   const packingCharge = Number(orderData.packingCharge || 0);
+
+  const itemsSum = items.reduce(
+    (sum, item) => sum + getItemPricing(item).lineTotal,
+    0
+  );
   const totalAmount = Number(
-    orderData.totalAmount || orderData.total || 0
+    orderData.totalAmount ?? orderData.total ?? itemsSum + packingCharge
   ).toFixed(2);
+
   const formattedDate = orderData.date || new Date().toLocaleString("en-IN");
 
   // 1. Primary: Direct USB ESC/POS Print with Guaranteed Hardware Auto-Cut
@@ -107,7 +139,9 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
                 {orderData.tableNumber && (
                   <span>Table: {orderData.tableNumber}</span>
                 )}
-                {orderData.orderType && <span>Type: {orderData.orderType}</span>}
+                {orderData.orderType && (
+                  <span>Type: {orderData.orderType}</span>
+                )}
               </div>
             )}
 
@@ -124,14 +158,15 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
               </thead>
               <tbody>
                 {items.map((item, idx) => {
-                  const qty = Number(item.quantity || item.qty || 1);
-                  const price = Number(item.rate || item.price || 0);
+                  const { qty, unitPrice, lineTotal } = getItemPricing(item);
                   return (
                     <tr key={idx}>
-                      <td className="col-item">{item.name || item.dishName}</td>
+                      <td className="col-item">
+                        {item.name || item.dishName || item.title}
+                      </td>
                       <td className="col-qty">{qty}</td>
-                      <td className="col-rate">{price.toFixed(0)}</td>
-                      <td className="col-amt">{(qty * price).toFixed(2)}</td>
+                      <td className="col-rate">{unitPrice.toFixed(0)}</td>
+                      <td className="col-amt">{lineTotal.toFixed(2)}</td>
                     </tr>
                   );
                 })}
@@ -181,7 +216,9 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
                 {orderData.tableNumber && (
                   <span>Table: {orderData.tableNumber}</span>
                 )}
-                {orderData.orderType && <span>Type: {orderData.orderType}</span>}
+                {orderData.orderType && (
+                  <span>Type: {orderData.orderType}</span>
+                )}
               </div>
             )}
 
@@ -196,10 +233,12 @@ const DualReceiptModal = ({ isOpen, onClose, orderData }) => {
               </thead>
               <tbody>
                 {items.map((item, idx) => {
-                  const qty = Number(item.quantity || item.qty || 1);
+                  const qty = Number(item.quantity ?? item.qty ?? 1) || 1;
                   return (
                     <tr key={idx}>
-                      <td className="col-item">{item.name || item.dishName}</td>
+                      <td className="col-item">
+                        {item.name || item.dishName || item.title}
+                      </td>
                       <td className="col-qty bold-text">x{qty}</td>
                     </tr>
                   );
