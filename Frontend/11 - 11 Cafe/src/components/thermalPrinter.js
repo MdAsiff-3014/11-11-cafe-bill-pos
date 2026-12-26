@@ -302,7 +302,7 @@ export async function printDualReceiptUSB(
   }
 }
 
-// 2. Android Mobile & Tablet: Direct RawBT Base64 ESC/POS Print with Auto-Cut
+// 2. Android Mobile & Tablet: Direct RawBT Intent Print with Auto-Cut
 export function printDualReceiptRawBT(
   order,
   { printCustomer = true, printKOT = true } = {}
@@ -320,6 +320,12 @@ export function printDualReceiptRawBT(
   const combinedBytes = mergeUint8Arrays(parts);
   const base64Payload = uint8ToBase64(combinedBytes);
 
-  // Triggers RawBT app directly with raw ESC/POS bytes + hardware auto-cut
-  window.location.href = `rawbt:base64,${base64Payload}`;
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+
+  if (isAndroid) {
+    // Android Chrome reliable Intent URI for RawBT
+    window.location.href = `intent:base64,${base64Payload}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+  } else {
+    window.location.href = `rawbt:base64,${base64Payload}`;
+  }
 }
